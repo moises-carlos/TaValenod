@@ -138,6 +138,12 @@
                         <spring.datasource.url>jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1</spring.datasource.url>
                         <spring.datasource.driver-class-name>org.h2.Driver</spring.datasource.driver-class-name>
                         <spring.flyway.enabled>false</spring.flyway.enabled>
+                        <!-- Testes não falam com Telegram/Expo nem rodam jobs agendados de notificação. -->
+                        <tavalendo.telegram.polling.habilitado>false</tavalendo.telegram.polling.habilitado>
+                        <tavalendo.notificacao.job.habilitado>false</tavalendo.notificacao.job.habilitado>
+                        <telegram.bot.token>token-de-teste-desabilitado</telegram.bot.token>
+                        <telegram.api.base-url>http://localhost:1</telegram.api.base-url>
+                        <expo.push.url>http://localhost:1/push</expo.push.url>
                         <spring.jpa.hibernate.ddl-auto>create-drop</spring.jpa.hibernate.ddl-auto>
                         <tavalendo.rate-limit.login.max-requisicoes>1000</tavalendo.rate-limit.login.max-requisicoes>
                         <tavalendo.rate-limit.refresh.max-requisicoes>1000</tavalendo.rate-limit.refresh.max-requisicoes>

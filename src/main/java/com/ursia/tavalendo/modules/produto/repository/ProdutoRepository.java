@@ -9,7 +9,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.domain.Pageable;
+
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,10 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
 
     List<Produto> findByEstabelecimentoIdAndSituacaoValidadeNotAndAtivoTrueOrderByDataValidadeAsc(
             Long estabelecimentoId, SituacaoValidade situacaoValidade);
+
+    /** Produtos ativos nas situações informadas, do que vence primeiro ao que vence depois (paginado). */
+    List<Produto> findByEstabelecimentoIdAndSituacaoValidadeInAndAtivoTrueOrderByDataValidadeAsc(
+            Long estabelecimentoId, Collection<SituacaoValidade> situacoes, Pageable pageable);
 
     /** Soma quantidade x preço de custo dos produtos ativos cuja situação não é a informada. */
     @Query("""
