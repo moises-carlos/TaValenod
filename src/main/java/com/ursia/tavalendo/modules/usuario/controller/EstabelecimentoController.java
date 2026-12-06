@@ -10,10 +10,15 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Controller REST responsável pelos endpoints de gerenciamento de estabelecimentos ({@code /api/v1/estabelecimentos}).
@@ -32,6 +37,27 @@ public class EstabelecimentoController extends ControllerGenerico<Estabeleciment
     @Override
     protected EstabelecimentoResponseDTO paraResponseDTO(Estabelecimento entidade) {
         return EstabelecimentoResponseDTO.deEntidade(entidade);
+    }
+
+    @Override
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<RespostaApi<List<EstabelecimentoResponseDTO>>> listarTodos() {
+        return super.listarTodos();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<RespostaApi<EstabelecimentoResponseDTO>> buscarEstabelecimento(@PathVariable Long id) {
+        EstabelecimentoResponseDTO resposta = EstabelecimentoResponseDTO.deEntidade(
+                estabelecimentoService.buscarVisivelParaUsuarioLogado(id));
+        return ResponseEntity.ok(RespostaApi.sucesso(resposta, "Registro encontrado com sucesso."));
+    }
+
+    @Override
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<RespostaApi<Void>> deletar(@PathVariable Long id) {
+        return super.deletar(id);
     }
 
     @PostMapping

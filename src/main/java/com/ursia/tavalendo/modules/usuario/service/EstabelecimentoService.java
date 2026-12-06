@@ -1,10 +1,14 @@
 package com.ursia.tavalendo.modules.usuario.service;
 
 import com.ursia.tavalendo.core.base.ServiceGenericoAbstrato;
+import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
 import com.ursia.tavalendo.modules.usuario.dto.EstabelecimentoRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.EstabelecimentoResponseDTO;
 import com.ursia.tavalendo.modules.usuario.model.Estabelecimento;
+import com.ursia.tavalendo.modules.usuario.model.Role;
+import com.ursia.tavalendo.modules.usuario.model.Usuario;
+import com.ursia.tavalendo.security.UsuarioAutenticado;
 import com.ursia.tavalendo.modules.usuario.repository.EstabelecimentoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +21,31 @@ import org.springframework.transaction.annotation.Transactional;
 public class EstabelecimentoService extends ServiceGenericoAbstrato<Estabelecimento, Long> {
 
     private final EstabelecimentoRepository estabelecimentoRepository;
+    private final UsuarioAutenticado usuarioAutenticado;
 
-    public EstabelecimentoService(EstabelecimentoRepository estabelecimentoRepository) {
+    public EstabelecimentoService(
+            EstabelecimentoRepository estabelecimentoRepository,
+            UsuarioAutenticado usuarioAutenticado
+    ) {
         super(estabelecimentoRepository);
         this.estabelecimentoRepository = estabelecimentoRepository;
+        this.usuarioAutenticado = usuarioAutenticado;
+    }
+
+    /**
+     * Retorna o estabelecimento se o usuário logado for ADMIN ou se ele pertencer
+     * ao próprio estabelecimento; caso contrário responde como não encontrado.
+     */
+    @Transactional(readOnly = true)
+    public Estabelecimento buscarVisivelParaUsuarioLogado(Long id) {
+        Usuario usuario = usuarioAutenticado.get();
+        boolean admin = usuario.getRole() == Role.ADMIN;
+        boolean proprio = usuario.getEstabelecimento() != null
+                && usuario.getEstabelecimento().getId().equals(id);
+        if (!admin && !proprio) {
+            throw new RecursoNaoEncontradoException("Recurso não encontrado para o ID: " + id);
+        }
+        return buscarPorId(id);
     }
 
     @Transactional

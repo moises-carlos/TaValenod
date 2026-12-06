@@ -54,6 +54,18 @@ public class ProdutoController extends ControllerGenerico<Produto, Long, Produto
         return ResponseEntity.ok(RespostaApi.sucesso(produtos, "Produtos listados com sucesso."));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<RespostaApi<ProdutoResponseDTO>> buscarProduto(@PathVariable Long id) {
+        ProdutoResponseDTO produto = produtoService.buscarDaLoja(id);
+        return ResponseEntity.ok(RespostaApi.sucesso(produto, "Registro encontrado com sucesso."));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<RespostaApi<Void>> excluirProduto(@PathVariable Long id) {
+        produtoService.excluirDaLoja(id);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Registro removido com sucesso."));
+    }
+
     @PostMapping
     public ResponseEntity<RespostaApi<ProdutoResponseDTO>> cadastrar(
             @Valid @RequestBody ProdutoRequestDTO dto

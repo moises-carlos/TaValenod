@@ -37,7 +37,7 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
 
         String token = extrairTokenDoHeader(request);
 
-        if (StringUtils.hasText(token) && provedorTokenJwt.validarToken(token)) {
+        if (StringUtils.hasText(token) && provedorTokenJwt.validarToken(token, ProvedorTokenJwt.TIPO_ACCESS)) {
             try {
                 String email = provedorTokenJwt.extrairSubject(token);
                 UserDetails userDetails = usuarioDetalhesService.loadUserByUsername(email);

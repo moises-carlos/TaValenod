@@ -80,6 +80,12 @@ public class UsuarioController extends ControllerGenerico<Usuario, Long, Usuario
                 .body(RespostaApi.criado(resposta, "Gerente criado com sucesso."));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @usuarioAutenticado.get().id == #id")
+    public ResponseEntity<RespostaApi<UsuarioResponseDTO>> buscarUsuario(@PathVariable Long id) {
+        return super.buscarPorId(id);
+    }
+
     @Override
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")

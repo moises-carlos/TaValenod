@@ -63,7 +63,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public LoginResponseDTO refresh(RefreshRequestDTO dto) {
-        if (!provedorTokenJwt.validarToken(dto.refreshToken())) {
+        if (!provedorTokenJwt.validarToken(dto.refreshToken(), ProvedorTokenJwt.TIPO_REFRESH)) {
             throw new RegraNegocioException("Refresh token inválido ou expirado.");
         }
 

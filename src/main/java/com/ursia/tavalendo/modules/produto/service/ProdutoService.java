@@ -84,6 +84,28 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
         return ProdutoResponseDTO.deEntidade(salvar(produto), clock);
     }
 
+    /** Busca um produto ativo garantindo que pertence ao estabelecimento do usuário logado. */
+    private Produto buscarProdutoAtivoDaLoja(Long id) {
+        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return produtoRepository.findById(id)
+                .filter(Produto::getAtivo)
+                .filter(p -> p.getEstabelecimento().getId().equals(estabelecimentoId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Produto não encontrado para o ID: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public ProdutoResponseDTO buscarDaLoja(Long id) {
+        return ProdutoResponseDTO.deEntidade(buscarProdutoAtivoDaLoja(id), clock);
+    }
+
+    @Transactional
+    public void excluirDaLoja(Long id) {
+        Produto produto = buscarProdutoAtivoDaLoja(id);
+        produto.setAtivo(false);
+        produtoRepository.save(produto);
+    }
+
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listarDaLoja() {
         Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
