@@ -1,10 +1,13 @@
 package com.ursia.tavalendo.modules.produto.dto;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -30,6 +33,14 @@ public record ProdutoRequestDTO(
         Integer quantidade,
 
         @NotNull(message = "A data de validade é obrigatória.")
-        LocalDate dataValidade
+        LocalDate dataValidade,
+
+        @DecimalMin(value = "0.00", message = "O preço de custo não pode ser negativo.")
+        @Digits(integer = 10, fraction = 2, message = "O preço de custo deve ter no máximo 2 casas decimais.")
+        BigDecimal precoCusto,
+
+        @DecimalMin(value = "0.00", message = "O preço de venda não pode ser negativo.")
+        @Digits(integer = 10, fraction = 2, message = "O preço de venda deve ter no máximo 2 casas decimais.")
+        BigDecimal precoVenda
 ) {
 }

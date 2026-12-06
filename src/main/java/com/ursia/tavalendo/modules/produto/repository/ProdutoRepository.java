@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,18 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
 
     List<Produto> findByEstabelecimentoIdAndSituacaoValidadeNotAndAtivoTrueOrderByDataValidadeAsc(
             Long estabelecimentoId, SituacaoValidade situacaoValidade);
+
+    /** Soma quantidade x preço de custo dos produtos ativos cuja situação não é a informada. */
+    @Query("""
+            SELECT SUM(p.quantidade * p.precoCusto)
+              FROM Produto p
+             WHERE p.estabelecimento.id = :estabelecimentoId
+               AND p.ativo = true
+               AND p.situacaoValidade <> :situacaoExcluida
+            """)
+    BigDecimal somarValorEmRisco(
+            @Param("estabelecimentoId") Long estabelecimentoId,
+            @Param("situacaoExcluida") SituacaoValidade situacaoExcluida);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -50,6 +51,12 @@ public class Produto extends EntidadeBase<Long> {
 
     @Column(length = 80)
     private String categoria;
+
+    @Column(name = "preco_custo", precision = 12, scale = 2)
+    private BigDecimal precoCusto;
+
+    @Column(name = "preco_venda", precision = 12, scale = 2)
+    private BigDecimal precoVenda;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "motivo_baixa", length = 30)

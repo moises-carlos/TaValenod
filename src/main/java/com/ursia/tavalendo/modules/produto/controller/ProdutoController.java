@@ -4,12 +4,17 @@ import com.ursia.tavalendo.core.base.ControllerGenerico;
 import com.ursia.tavalendo.core.base.RespostaApi;
 import com.ursia.tavalendo.modules.produto.dto.BaixaProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
+import com.ursia.tavalendo.modules.produto.dto.ImportacaoProdutosResponseDTO;
+import com.ursia.tavalendo.modules.produto.dto.MovimentacaoBaixaResponseDTO;
+import com.ursia.tavalendo.modules.produto.dto.RelatorioPerdasResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoCatalogoResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoResponseDTO;
 import com.ursia.tavalendo.modules.produto.model.MotivoBaixa;
 import com.ursia.tavalendo.modules.produto.model.Produto;
 import com.ursia.tavalendo.modules.produto.model.SituacaoValidade;
+import com.ursia.tavalendo.modules.produto.service.ImportacaoProdutoService;
+import com.ursia.tavalendo.modules.produto.service.MovimentacaoBaixaService;
 import com.ursia.tavalendo.modules.produto.service.ProdutoService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -18,8 +23,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -34,11 +41,20 @@ import java.util.List;
 public class ProdutoController extends ControllerGenerico<Produto, Long, ProdutoResponseDTO> {
 
     private final ProdutoService produtoService;
+    private final MovimentacaoBaixaService movimentacaoBaixaService;
+    private final ImportacaoProdutoService importacaoProdutoService;
     private final Clock clock;
 
-    public ProdutoController(ProdutoService produtoService, Clock clock) {
+    public ProdutoController(
+            ProdutoService produtoService,
+            MovimentacaoBaixaService movimentacaoBaixaService,
+            ImportacaoProdutoService importacaoProdutoService,
+            Clock clock
+    ) {
         super(produtoService);
         this.produtoService = produtoService;
+        this.movimentacaoBaixaService = movimentacaoBaixaService;
+        this.importacaoProdutoService = importacaoProdutoService;
         this.clock = clock;
     }
 
@@ -108,19 +124,37 @@ public class ProdutoController extends ControllerGenerico<Produto, Long, Produto
             @PathVariable Long id,
             @Valid @RequestBody BaixaProdutoRequestDTO dto
     ) {
-        produtoService.darBaixa(id, dto);
-        return ResponseEntity.ok(RespostaApi.sucesso(null, "Produto baixado com sucesso."));
+        movimentacaoBaixaService.darBaixa(id, dto);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Baixa registrada com sucesso."));
     }
 
     @GetMapping("/historico")
-    public ResponseEntity<RespostaApi<Page<ProdutoResponseDTO>>> listarHistorico(
+    public ResponseEntity<RespostaApi<Page<MovimentacaoBaixaResponseDTO>>> listarHistorico(
             @RequestParam(required = false) MotivoBaixa motivo,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
             @PageableDefault(size = 20, sort = "dataBaixa", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        Page<ProdutoResponseDTO> resultado = produtoService.buscarHistoricoBaixas(motivo, inicio, fim, pageable);
+        Page<MovimentacaoBaixaResponseDTO> resultado =
+                movimentacaoBaixaService.buscarHistorico(motivo, inicio, fim, pageable);
         return ResponseEntity.ok(RespostaApi.sucesso(resultado, "Histórico de baixas carregado com sucesso."));
+    }
+
+    @GetMapping("/relatorios/perdas")
+    public ResponseEntity<RespostaApi<RelatorioPerdasResponseDTO>> relatorioPerdas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
+    ) {
+        RelatorioPerdasResponseDTO relatorio = movimentacaoBaixaService.gerarRelatorioPerdas(inicio, fim);
+        return ResponseEntity.ok(RespostaApi.sucesso(relatorio, "Relatório de perdas gerado com sucesso."));
+    }
+
+    @PostMapping(value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<RespostaApi<ImportacaoProdutosResponseDTO>> importar(
+            @RequestParam("arquivo") MultipartFile arquivo
+    ) {
+        ImportacaoProdutosResponseDTO resultado = importacaoProdutoService.importar(arquivo);
+        return ResponseEntity.ok(RespostaApi.sucesso(resultado, "Importação concluída."));
     }
 
     @GetMapping("/codigo/{codigoBarras}")

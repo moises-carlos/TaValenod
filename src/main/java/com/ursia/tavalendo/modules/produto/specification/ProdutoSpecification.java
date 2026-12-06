@@ -56,34 +56,4 @@ public final class ProdutoSpecification {
             return predicados;
         };
     }
-
-    public static Specification<Produto> filtrarHistoricoBaixas(
-            Long estabelecimentoId,
-            MotivoBaixa motivo,
-            LocalDate inicioBaixa,
-            LocalDate fimBaixa
-    ) {
-        return (root, query, cb) -> {
-            var predicados = cb.conjunction();
-
-            predicados = cb.and(predicados, cb.isFalse(root.get("ativo")));
-            predicados = cb.and(predicados,
-                    cb.equal(root.get("estabelecimento").get("id"), estabelecimentoId));
-
-            if (motivo != null) {
-                predicados = cb.and(predicados,
-                        cb.equal(root.get("motivoBaixa"), motivo));
-            }
-            if (inicioBaixa != null) {
-                predicados = cb.and(predicados,
-                        cb.greaterThanOrEqualTo(root.get("dataBaixa"), inicioBaixa));
-            }
-            if (fimBaixa != null) {
-                predicados = cb.and(predicados,
-                        cb.lessThanOrEqualTo(root.get("dataBaixa"), fimBaixa));
-            }
-
-            return predicados;
-        };
-    }
 }

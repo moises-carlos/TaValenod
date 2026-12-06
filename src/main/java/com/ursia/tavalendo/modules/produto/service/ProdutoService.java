@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -77,6 +78,8 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
                 .codigoBarras(dto.codigoBarras())
                 .lote(dto.lote())
                 .quantidade(dto.quantidade())
+                .precoCusto(dto.precoCusto())
+                .precoVenda(dto.precoVenda())
                 .dataValidade(dto.dataValidade())
                 .estabelecimento(estabelecimento)
                 .build();
@@ -85,7 +88,7 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
     }
 
     /** Busca um produto ativo garantindo que pertence ao estabelecimento do usuário logado. */
-    private Produto buscarProdutoAtivoDaLoja(Long id) {
+    Produto buscarProdutoAtivoDaLoja(Long id) {
         Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
         return produtoRepository.findById(id)
                 .filter(Produto::getAtivo)
@@ -126,7 +129,10 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
         long critico = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.CRITICO);
         long vencidos = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.VENCIDO);
 
-        return new DashboardResponseDTO(total, ok, atencao, critico, vencidos);
+        BigDecimal valorEmRisco = produtoRepository.somarValorEmRisco(estabelecimentoId, SituacaoValidade.OK);
+
+        return new DashboardResponseDTO(total, ok, atencao, critico, vencidos,
+                valorEmRisco != null ? valorEmRisco : BigDecimal.ZERO);
     }
 
     @Override
@@ -163,6 +169,8 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
         produto.setLote(dto.lote());
         produto.setCategoria(dto.categoria());
         produto.setQuantidade(dto.quantidade());
+        produto.setPrecoCusto(dto.precoCusto());
+        produto.setPrecoVenda(dto.precoVenda());
         produto.setDataValidade(dto.dataValidade());
         produto.setSituacaoValidade(calcularSituacaoValidade(dto.dataValidade()));
 
@@ -192,41 +200,6 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
                 .stream()
                 .map(p -> ProdutoResponseDTO.deEntidade(p, clock))
                 .toList();
-    }
-
-    @Transactional
-    public void darBaixa(Long id, BaixaProdutoRequestDTO dto) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
-
-        Produto produto = produtoRepository.findById(id)
-                .filter(Produto::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Produto não encontrado para o ID: " + id));
-
-        if (!produto.getEstabelecimento().getId().equals(estabelecimentoId)) {
-            throw new RecursoNaoEncontradoException("Produto não encontrado para o ID: " + id);
-        }
-
-        produto.setMotivoBaixa(dto.motivo());
-        produto.setDataBaixa(LocalDate.now(clock));
-        produto.setAtivo(false);
-
-        produtoRepository.save(produto);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<ProdutoResponseDTO> buscarHistoricoBaixas(
-            MotivoBaixa motivo,
-            LocalDate inicioBaixa,
-            LocalDate fimBaixa,
-            Pageable pageable
-    ) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
-
-        return produtoRepository.findAll(
-                ProdutoSpecification.filtrarHistoricoBaixas(estabelecimentoId, motivo, inicioBaixa, fimBaixa),
-                pageable
-        ).map(p -> ProdutoResponseDTO.deEntidade(p, clock));
     }
 
     @Transactional(readOnly = true)
