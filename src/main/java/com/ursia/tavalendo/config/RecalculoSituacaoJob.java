@@ -38,7 +38,7 @@ public class RecalculoSituacaoJob {
         this.limiteAtencaoDias = limiteAtencaoDias;
     }
 
-    @Scheduled(cron = "0 0 0 * * *")
+    @Scheduled(cron = "0 0 0 * * *", zone = "America/Recife")
     @Transactional
     public void recalcular() {
         log.info("Iniciando recálculo de situação de validade...");

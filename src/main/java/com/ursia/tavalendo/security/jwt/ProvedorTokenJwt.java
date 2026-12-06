@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * Componente responsável pela geração e validação de tokens JWT,
@@ -59,6 +60,7 @@ public class ProvedorTokenJwt {
         Instant expiracao = agora.plusSeconds(validadeSegundos);
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(subject)
                 .claim("role", role)
                 .claim(CLAIM_TIPO, tipo)
@@ -91,6 +93,10 @@ public class ProvedorTokenJwt {
 
     public String extrairSubject(String token) {
         return extrairClaims(token).getSubject();
+    }
+
+    public Instant extrairExpiracao(String token) {
+        return extrairClaims(token).getExpiration().toInstant();
     }
 
     public String extrairRole(String token) {

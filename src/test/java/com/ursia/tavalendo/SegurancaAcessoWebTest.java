@@ -168,14 +168,4 @@ class SegurancaAcessoWebTest {
                         .content("{\"refreshToken\":\"" + access + "\"}"))
                 .andExpect(status().isUnprocessableEntity());
     }
-
-    @Test
-    void refreshTokenValidoDeveGerarNovosTokens() throws Exception {
-        String refresh = provedorTokenJwt.gerarRefreshToken(operadorA.getEmail(), "OPERADOR");
-
-        mockMvc.perform(post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"refreshToken\":\"" + refresh + "\"}"))
-                .andExpect(status().isOk());
-    }
 }

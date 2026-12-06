@@ -81,6 +81,14 @@ public class GlobalExceptionHandler {
                 .body(RespostaApi.erro("Acesso negado.", HttpStatus.FORBIDDEN));
     }
 
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarConflitoConcorrencia(
+            org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(RespostaApi.erro("O registro foi alterado por outra operação. Recarregue e tente novamente.",
+                        HttpStatus.CONFLICT));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<RespostaApi<Void>> tratarErroGenerico(Exception ex) {
         log.error("Erro interno não tratado: {}", ex.getMessage(), ex);

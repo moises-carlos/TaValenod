@@ -31,6 +31,9 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
 
     List<Produto> findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(Long estabelecimentoId);
 
+    List<Produto> findByEstabelecimentoIdAndSituacaoValidadeNotAndAtivoTrueOrderByDataValidadeAsc(
+            Long estabelecimentoId, SituacaoValidade situacaoValidade);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE Produto p

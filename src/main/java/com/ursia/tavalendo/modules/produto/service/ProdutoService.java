@@ -186,11 +186,10 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
     public List<ProdutoResponseDTO> listarAlertas() {
         Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
 
-        return produtoRepository.findAll(
-                        ProdutoSpecification.filtrar(estabelecimentoId, null, null, null, null, null)
-                ).stream()
-                .filter(p -> p.getSituacaoValidade() != SituacaoValidade.OK)
-                .sorted((a, b) -> a.getDataValidade().compareTo(b.getDataValidade()))
+        return produtoRepository
+                .findByEstabelecimentoIdAndSituacaoValidadeNotAndAtivoTrueOrderByDataValidadeAsc(
+                        estabelecimentoId, SituacaoValidade.OK)
+                .stream()
                 .map(p -> ProdutoResponseDTO.deEntidade(p, clock))
                 .toList();
     }
