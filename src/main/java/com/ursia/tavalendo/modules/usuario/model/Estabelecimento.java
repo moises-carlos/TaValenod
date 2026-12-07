@@ -2,7 +2,11 @@ package com.ursia.tavalendo.modules.usuario.model;
 
 import com.ursia.tavalendo.core.base.EntidadeBase;
 import jakarta.persistence.Column;
+import com.ursia.tavalendo.modules.rede.model.Rede;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,4 +38,9 @@ public class Estabelecimento extends EntidadeBase<Long> {
 
     @Column(length = 255)
     private String endereco;
+
+    /** Rede à qual a loja pertence (opcional). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rede_id")
+    private Rede rede;
 }

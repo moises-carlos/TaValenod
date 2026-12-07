@@ -11,7 +11,8 @@ public record EstabelecimentoResponseDTO(
         String telefone,
         String endereco,
         boolean ativo,
-        LocalDateTime criadoEm
+        LocalDateTime criadoEm,
+        Long redeId
 ) {
     public static EstabelecimentoResponseDTO deEntidade(Estabelecimento estabelecimento) {
         return new EstabelecimentoResponseDTO(
@@ -21,7 +22,8 @@ public record EstabelecimentoResponseDTO(
                 estabelecimento.getTelefone(),
                 estabelecimento.getEndereco(),
                 estabelecimento.getAtivo(),
-                estabelecimento.getCriadoEm()
+                estabelecimento.getCriadoEm(),
+                estabelecimento.getRede() != null ? estabelecimento.getRede().getId() : null
         );
     }
 }

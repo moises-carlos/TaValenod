@@ -55,6 +55,20 @@ public class MovimentacaoBaixaService {
                     "A quantidade da baixa (" + quantidade + ") é maior que o estoque disponível (" + estoque + ").");
         }
 
+        registrarBaixa(produto, dto.motivo(), quantidade);
+    }
+
+    /**
+     * Registra a movimentação e atualiza o estoque do produto; desativa o produto quando zera.
+     * Quem chama é responsável por já ter validado que o usuário pode agir sobre este produto
+     * (loja do usuário, ou loja da rede do GERENTE_REDE) e que a quantidade cabe no estoque.
+     */
+    public void registrarBaixa(Produto produto, MotivoBaixa motivo, int quantidade) {
+        int estoque = produto.getQuantidade();
+        if (quantidade > estoque) {
+            throw new RegraNegocioException(
+                    "A quantidade da baixa (" + quantidade + ") é maior que o estoque disponível (" + estoque + ").");
+        }
         LocalDate hoje = LocalDate.now(clock);
         movimentacaoBaixaRepository.save(MovimentacaoBaixa.builder()
                 .estabelecimentoId(produto.getEstabelecimento().getId())
@@ -62,7 +76,7 @@ public class MovimentacaoBaixaService {
                 .produtoNome(produto.getNome())
                 .categoria(produto.getCategoria())
                 .quantidade(quantidade)
-                .motivo(dto.motivo())
+                .motivo(motivo)
                 .dataBaixa(hoje)
                 .precoCustoUnitario(produto.getPrecoCusto())
                 .precoVendaUnitario(produto.getPrecoVenda())
@@ -70,7 +84,7 @@ public class MovimentacaoBaixaService {
 
         produto.setQuantidade(estoque - quantidade);
         if (produto.getQuantidade() == 0) {
-            produto.setMotivoBaixa(dto.motivo());
+            produto.setMotivoBaixa(motivo);
             produto.setDataBaixa(hoje);
             produto.setAtivo(false);
         }

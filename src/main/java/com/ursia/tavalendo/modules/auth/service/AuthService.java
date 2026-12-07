@@ -122,7 +122,8 @@ public class AuthService {
                 usuario.getNome(),
                 usuario.getEmail(),
                 usuario.getRole(),
-                usuario.getEstabelecimento() != null ? usuario.getEstabelecimento().getId() : null
+                usuario.getEstabelecimento() != null ? usuario.getEstabelecimento().getId() : null,
+                usuario.getRede() != null ? usuario.getRede().getId() : null
         );
     }
 }

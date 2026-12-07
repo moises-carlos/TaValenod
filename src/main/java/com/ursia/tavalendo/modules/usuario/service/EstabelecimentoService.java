@@ -33,19 +33,24 @@ public class EstabelecimentoService extends ServiceGenericoAbstrato<Estabelecime
     }
 
     /**
-     * Retorna o estabelecimento se o usuário logado for ADMIN ou se ele pertencer
-     * ao próprio estabelecimento; caso contrário responde como não encontrado.
+     * Retorna o estabelecimento se o usuário logado for ADMIN, se ele pertencer ao próprio
+     * estabelecimento ou se for GERENTE_REDE da rede da loja; caso contrário responde como não encontrado.
      */
     @Transactional(readOnly = true)
     public Estabelecimento buscarVisivelParaUsuarioLogado(Long id) {
         Usuario usuario = usuarioAutenticado.get();
+        Estabelecimento estabelecimento = buscarPorId(id);
         boolean admin = usuario.getRole() == Role.ADMIN;
         boolean proprio = usuario.getEstabelecimento() != null
                 && usuario.getEstabelecimento().getId().equals(id);
-        if (!admin && !proprio) {
+        boolean daMinhaRede = usuario.getRole() == Role.GERENTE_REDE
+                && usuario.getRede() != null
+                && estabelecimento.getRede() != null
+                && estabelecimento.getRede().getId().equals(usuario.getRede().getId());
+        if (!admin && !proprio && !daMinhaRede) {
             throw new RecursoNaoEncontradoException("Recurso não encontrado para o ID: " + id);
         }
-        return buscarPorId(id);
+        return estabelecimento;
     }
 
     @Transactional

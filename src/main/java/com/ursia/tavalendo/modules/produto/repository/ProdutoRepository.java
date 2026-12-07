@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.ursia.tavalendo.modules.produto.dto.ContagemSituacaoDTO;
+import com.ursia.tavalendo.modules.produto.dto.ValorEmRiscoLojaDTO;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
@@ -41,6 +44,35 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
     /** Produtos ativos nas situações informadas, do que vence primeiro ao que vence depois (paginado). */
     List<Produto> findByEstabelecimentoIdAndSituacaoValidadeInAndAtivoTrueOrderByDataValidadeAsc(
             Long estabelecimentoId, Collection<SituacaoValidade> situacoes, Pageable pageable);
+
+    /** Contagem de produtos ativos por loja e situação, para vários estabelecimentos de uma vez. */
+    @Query("""
+            SELECT new com.ursia.tavalendo.modules.produto.dto.ContagemSituacaoDTO(
+                       p.estabelecimento.id, p.situacaoValidade, COUNT(p))
+              FROM Produto p
+             WHERE p.estabelecimento.id IN :ids AND p.ativo = true
+             GROUP BY p.estabelecimento.id, p.situacaoValidade
+            """)
+    List<ContagemSituacaoDTO> contarPorEstabelecimentoESituacao(@Param("ids") Collection<Long> ids);
+
+    /** Valor em risco (quantidade x custo de produtos fora da situação OK) por loja. */
+    @Query("""
+            SELECT new com.ursia.tavalendo.modules.produto.dto.ValorEmRiscoLojaDTO(
+                       p.estabelecimento.id, SUM(p.quantidade * p.precoCusto))
+              FROM Produto p
+             WHERE p.estabelecimento.id IN :ids AND p.ativo = true
+               AND p.situacaoValidade <> com.ursia.tavalendo.modules.produto.model.SituacaoValidade.OK
+             GROUP BY p.estabelecimento.id
+            """)
+    List<ValorEmRiscoLojaDTO> somarValorEmRiscoPorEstabelecimento(@Param("ids") Collection<Long> ids);
+
+    /** Produtos ativos de várias lojas cuja situação não é a informada (alertas consolidados). */
+    Page<Produto> findByEstabelecimentoIdInAndSituacaoValidadeNotAndAtivoTrue(
+            Collection<Long> ids, SituacaoValidade situacaoValidade, Pageable pageable);
+
+    /** Produto ativo equivalente (mesmo código, lote e validade) na loja, para somar estoque transferido. */
+    Optional<Produto> findFirstByEstabelecimentoIdAndCodigoBarrasAndLoteAndDataValidadeAndAtivoTrue(
+            Long estabelecimentoId, String codigoBarras, String lote, LocalDate dataValidade);
 
     /** Soma quantidade x preço de custo dos produtos ativos cuja situação não é a informada. */
     @Query("""

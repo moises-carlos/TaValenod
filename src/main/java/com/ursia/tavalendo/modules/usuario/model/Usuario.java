@@ -1,6 +1,7 @@
 package com.ursia.tavalendo.modules.usuario.model;
 
 import com.ursia.tavalendo.core.base.EntidadeBase;
+import com.ursia.tavalendo.modules.rede.model.Rede;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -47,4 +48,9 @@ public class Usuario extends EntidadeBase<Long> {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "estabelecimento_id")
     private Estabelecimento estabelecimento;
+
+    /** Rede do usuário; preenchida apenas para o papel GERENTE_REDE. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rede_id")
+    private Rede rede;
 }
