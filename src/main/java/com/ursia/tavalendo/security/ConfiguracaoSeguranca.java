@@ -47,6 +47,8 @@ public class ConfiguracaoSeguranca {
                                 "/swagger-ui.html",
                                 "/error"
                         ).permitAll()
+                        // Métricas e demais endpoints do Actuator: somente ADMIN (health fica público acima).
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

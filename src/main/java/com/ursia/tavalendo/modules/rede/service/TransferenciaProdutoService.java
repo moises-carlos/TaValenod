@@ -12,6 +12,7 @@ import com.ursia.tavalendo.modules.rede.model.TransferenciaProduto;
 import com.ursia.tavalendo.modules.rede.repository.TransferenciaProdutoRepository;
 import com.ursia.tavalendo.modules.usuario.model.Estabelecimento;
 import com.ursia.tavalendo.security.UsuarioAutenticado;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +37,7 @@ public class TransferenciaProdutoService {
     private final MovimentacaoBaixaService movimentacaoBaixaService;
     private final TransferenciaProdutoRepository transferenciaRepository;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     @Transactional
     public TransferenciaResponseDTO transferir(TransferirProdutoRequestDTO dto) {
@@ -60,6 +62,7 @@ public class TransferenciaProdutoService {
         Produto produtoDestino = receberNoDestino(origem, destino, dto.quantidade());
         movimentacaoBaixaService.registrarBaixa(origem, MotivoBaixa.TRANSFERIDO, dto.quantidade());
 
+        meterRegistry.counter("tavalendo.transferencias").increment();
         TransferenciaProduto transferencia = transferenciaRepository.save(TransferenciaProduto.builder()
                 .redeId(redeId)
                 .estabelecimentoOrigemId(lojaOrigem.getId())

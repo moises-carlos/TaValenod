@@ -13,6 +13,7 @@ import com.ursia.tavalendo.modules.produto.repository.MovimentacaoBaixaRepositor
 import com.ursia.tavalendo.modules.produto.repository.ProdutoRepository;
 import com.ursia.tavalendo.modules.produto.specification.MovimentacaoBaixaSpecification;
 import com.ursia.tavalendo.security.UsuarioAutenticado;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,7 @@ public class MovimentacaoBaixaService {
     private final MovimentacaoBaixaRepository movimentacaoBaixaRepository;
     private final UsuarioAutenticado usuarioAutenticado;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Registra a baixa de uma quantidade do produto (todo o estoque se a quantidade for omitida).
@@ -69,6 +71,7 @@ public class MovimentacaoBaixaService {
             throw new RegraNegocioException(
                     "A quantidade da baixa (" + quantidade + ") é maior que o estoque disponível (" + estoque + ").");
         }
+        meterRegistry.counter("tavalendo.baixas", "motivo", motivo.name()).increment(quantidade);
         LocalDate hoje = LocalDate.now(clock);
         movimentacaoBaixaRepository.save(MovimentacaoBaixa.builder()
                 .estabelecimentoId(produto.getEstabelecimento().getId())

@@ -10,6 +10,7 @@ import com.ursia.tavalendo.modules.usuario.model.Usuario;
 import com.ursia.tavalendo.modules.usuario.repository.UsuarioRepository;
 import com.ursia.tavalendo.security.jwt.ProvedorTokenJwt;
 import com.ursia.tavalendo.security.jwt.UtilHashToken;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,6 +39,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UsuarioRepository usuarioRepository;
     private final TokenRefreshRepository tokenRefreshRepository;
+    private final MeterRegistry meterRegistry;
     private final ProvedorTokenJwt provedorTokenJwt;
     private final Clock clock;
 
@@ -49,12 +51,14 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(email, dto.senha())
             );
         } catch (AuthenticationException e) {
+            meterRegistry.counter("tavalendo.login", "resultado", "falha").increment();
             throw new RegraNegocioException("E-mail ou senha inválidos.");
         }
 
         Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(email)
                 .orElseThrow(() -> new RegraNegocioException("Usuário não encontrado."));
 
+        meterRegistry.counter("tavalendo.login", "resultado", "sucesso").increment();
         return emitirTokens(usuario);
     }
 
