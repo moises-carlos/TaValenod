@@ -11,6 +11,7 @@ public record LoginResponseDTO(
         String nome,
         String email,
         Role role,
-        Long estabelecimentoId
+        Long estabelecimentoId,
+        Long redeId
 ) {
 }

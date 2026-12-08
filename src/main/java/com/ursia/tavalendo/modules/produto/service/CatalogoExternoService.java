@@ -32,6 +32,11 @@ public class CatalogoExternoService {
     }
 
     public Optional<ProdutoCatalogoResponseDTO> buscarPorCodigoBarras(String codigoBarras) {
+        // Só consulta o serviço externo com códigos EAN/UPC válidos (8 a 14 dígitos),
+        // evitando montar URLs com conteúdo arbitrário vindo do cliente.
+        if (codigoBarras == null || !codigoBarras.matches("\\d{8,14}")) {
+            return Optional.empty();
+        }
         try {
             String url = "https://world.openfoodfacts.org/api/v2/product/" + codigoBarras + ".json?fields=product_name,categories";
             HttpRequest request = HttpRequest.newBuilder()

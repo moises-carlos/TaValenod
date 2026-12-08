@@ -18,3 +18,5 @@ target/
 .gitignore
 .DS_Store
 *.log
+.env
+config/

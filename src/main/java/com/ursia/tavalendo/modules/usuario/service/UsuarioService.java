@@ -3,6 +3,9 @@ package com.ursia.tavalendo.modules.usuario.service;
 import com.ursia.tavalendo.core.base.ServiceGenericoAbstrato;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
+import com.ursia.tavalendo.modules.rede.model.Rede;
+import com.ursia.tavalendo.modules.rede.repository.RedeRepository;
+import com.ursia.tavalendo.modules.usuario.dto.CriarGerenteRedeRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.CriarGerenteRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.CriarOperadorRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.UsuarioResponseDTO;
@@ -25,17 +28,40 @@ public class UsuarioService extends ServiceGenericoAbstrato<Usuario, Long> {
 
     private final UsuarioRepository usuarioRepository;
     private final EstabelecimentoRepository estabelecimentoRepository;
+    private final RedeRepository redeRepository;
     private final PasswordEncoder passwordEncoder;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             EstabelecimentoRepository estabelecimentoRepository,
+            RedeRepository redeRepository,
             PasswordEncoder passwordEncoder
     ) {
         super(usuarioRepository);
         this.usuarioRepository = usuarioRepository;
         this.estabelecimentoRepository = estabelecimentoRepository;
+        this.redeRepository = redeRepository;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    @Transactional
+    public UsuarioResponseDTO criarGerenteRede(CriarGerenteRedeRequestDTO dto) {
+        validarEmailUnico(dto.email());
+
+        Rede rede = redeRepository.findById(dto.redeId())
+                .filter(Rede::getAtivo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Rede não encontrada para o ID: " + dto.redeId()));
+
+        Usuario gerenteRede = Usuario.builder()
+                .nome(dto.nome())
+                .email(normalizar(dto.email()))
+                .senha(passwordEncoder.encode(dto.senha()))
+                .role(Role.GERENTE_REDE)
+                .rede(rede)
+                .build();
+
+        return UsuarioResponseDTO.deEntidade(salvar(gerenteRede));
     }
 
     @Transactional

@@ -68,6 +68,23 @@
         </dependency>
 
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
@@ -115,6 +132,31 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Mesmo fuso do Clock da aplicação (ConfiguracaoClock): sem isso, testes que usam
+                         LocalDate/LocalDateTime.now() divergem no CI, que roda em UTC. -->
+                    <argLine>-Duser.timezone=America/Recife</argLine>
+                    <!-- Testes usam H2: o schema vem do Hibernate (as migrations usam SQL do PostgreSQL). -->
+                    <systemPropertyVariables>
+                        <!-- Proteção: nenhum teste deve alcançar o PostgreSQL de desenvolvimento. -->
+                        <spring.datasource.url>jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1</spring.datasource.url>
+                        <spring.datasource.driver-class-name>org.h2.Driver</spring.datasource.driver-class-name>
+                        <spring.flyway.enabled>false</spring.flyway.enabled>
+                        <!-- Testes não falam com Telegram/Expo nem rodam jobs agendados de notificação. -->
+                        <tavalendo.telegram.polling.habilitado>false</tavalendo.telegram.polling.habilitado>
+                        <tavalendo.notificacao.job.habilitado>false</tavalendo.notificacao.job.habilitado>
+                        <telegram.bot.token>token-de-teste-desabilitado</telegram.bot.token>
+                        <telegram.api.base-url>http://localhost:1</telegram.api.base-url>
+                        <expo.push.url>http://localhost:1/push</expo.push.url>
+                        <spring.jpa.hibernate.ddl-auto>create-drop</spring.jpa.hibernate.ddl-auto>
+                        <tavalendo.rate-limit.login.max-requisicoes>1000</tavalendo.rate-limit.login.max-requisicoes>
+                        <tavalendo.rate-limit.refresh.max-requisicoes>1000</tavalendo.rate-limit.refresh.max-requisicoes>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

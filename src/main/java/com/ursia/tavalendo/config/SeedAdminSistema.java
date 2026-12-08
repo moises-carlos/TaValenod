@@ -37,6 +37,11 @@ public class SeedAdminSistema implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // Um .env com ADMIN_EMAIL/ADMIN_SENHA vazios não pode criar um admin sem senha.
+        if (adminEmail == null || adminEmail.isBlank() || adminSenha == null || adminSenha.length() < 8) {
+            throw new IllegalStateException(
+                    "Defina ADMIN_EMAIL e ADMIN_SENHA (mínimo de 8 caracteres) para criar o ADMIN do sistema.");
+        }
         if (usuarioRepository.existsByEmail(adminEmail)) {
             log.info("ADMIN do sistema já existe, seed ignorado.");
             return;

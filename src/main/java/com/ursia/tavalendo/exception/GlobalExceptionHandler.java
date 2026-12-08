@@ -1,9 +1,18 @@
 package com.ursia.tavalendo.exception;
 
 import com.ursia.tavalendo.core.base.RespostaApi;
+import com.ursia.tavalendo.exception.custom.AssinaturaSuspensaException;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -32,6 +41,12 @@ public class GlobalExceptionHandler {
             RecursoNaoEncontradoException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(RespostaApi.erro(ex.getMessage(), HttpStatus.NOT_FOUND));
+    }
+
+    @ExceptionHandler(AssinaturaSuspensaException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarAssinaturaSuspensa(AssinaturaSuspensaException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                .body(RespostaApi.erro(ex.getMessage(), HttpStatus.PAYMENT_REQUIRED));
     }
 
     @ExceptionHandler(RegraNegocioException.class)
@@ -79,6 +94,79 @@ public class GlobalExceptionHandler {
     public ResponseEntity<RespostaApi<Void>> tratarAcessoNegado(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(RespostaApi.erro("Acesso negado.", HttpStatus.FORBIDDEN));
+    }
+
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarConflitoConcorrencia(
+            org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(RespostaApi.erro("O registro foi alterado por outra operação. Recarregue e tente novamente.",
+                        HttpStatus.CONFLICT));
+    }
+
+    // ---- Requisições malformadas: antes caíam no handler genérico e viravam 500 ----
+
+    /** Ex.: {@code ?situacao=XYZ} ou {@code /produtos/abc}. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarTipoInvalido(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(RespostaApi.erro("Valor inválido para o parâmetro '" + ex.getName() + "'.",
+                        HttpStatus.BAD_REQUEST));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarParametroAusente(MissingServletRequestParameterException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(RespostaApi.erro("Parâmetro obrigatório ausente: " + ex.getParameterName() + ".",
+                        HttpStatus.BAD_REQUEST));
+    }
+
+    /** Ex.: importação sem o campo {@code arquivo}. */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarParteAusente(MissingServletRequestPartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(RespostaApi.erro("Parte obrigatória ausente: " + ex.getRequestPartName() + ".",
+                        HttpStatus.BAD_REQUEST));
+    }
+
+    /** Ex.: {@code ?sort=campoInexistente} nas buscas paginadas. */
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarOrdenacaoInvalida(PropertyReferenceException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(RespostaApi.erro("Campo de ordenação inválido: " + ex.getPropertyName() + ".",
+                        HttpStatus.BAD_REQUEST));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarArquivoGrande(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(RespostaApi.erro("O arquivo excede o tamanho máximo permitido (1 MB).",
+                        HttpStatus.CONTENT_TOO_LARGE));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarMetodoNaoSuportado(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(RespostaApi.erro("Método " + ex.getMethod() + " não suportado nesta rota.",
+                        HttpStatus.METHOD_NOT_ALLOWED));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarTipoConteudoNaoSuportado(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(RespostaApi.erro("Tipo de conteúdo não suportado.", HttpStatus.UNSUPPORTED_MEDIA_TYPE));
+    }
+
+    /**
+     * Violação de restrição do banco (ex.: dois cadastros simultâneos com o mesmo e-mail, que passam
+     * pela checagem prévia do service). Não expõe o detalhe do banco ao cliente.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarIntegridade(DataIntegrityViolationException ex) {
+        log.warn("Violação de integridade: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(RespostaApi.erro("O registro conflita com outro já existente. Verifique os dados e tente novamente.",
+                        HttpStatus.CONFLICT));
     }
 
     @ExceptionHandler(Exception.class)

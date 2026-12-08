@@ -5,6 +5,7 @@ import com.ursia.tavalendo.modules.produto.model.MotivoBaixa;
 import com.ursia.tavalendo.modules.produto.model.Produto;
 import com.ursia.tavalendo.modules.produto.model.SituacaoValidade;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 
@@ -20,13 +21,17 @@ public record ProdutoResponseDTO(
         String codigoBarras,
         String lote,
         Integer quantidade,
+        BigDecimal precoCusto,
+        BigDecimal precoVenda,
         LocalDate dataValidade,
         long diasRestantes,
         SituacaoValidade situacaoValidade,
         MotivoBaixa motivoBaixa,
         LocalDate dataBaixa,
         Boolean ativo,
-        Long estabelecimentoId
+        Long estabelecimentoId,
+        String criadoPor,
+        String atualizadoPor
 ) {
     public static ProdutoResponseDTO deEntidade(Produto produto, Clock clock) {
         return new ProdutoResponseDTO(
@@ -36,13 +41,17 @@ public record ProdutoResponseDTO(
                 produto.getCodigoBarras(),
                 produto.getLote(),
                 produto.getQuantidade(),
+                produto.getPrecoCusto(),
+                produto.getPrecoVenda(),
                 produto.getDataValidade(),
                 DataUtils.diasParaVencimento(produto.getDataValidade(), clock),
                 produto.getSituacaoValidade(),
                 produto.getMotivoBaixa(),
                 produto.getDataBaixa(),
                 produto.getAtivo(),
-                produto.getEstabelecimento() != null ? produto.getEstabelecimento().getId() : null
+                produto.getEstabelecimento() != null ? produto.getEstabelecimento().getId() : null,
+                produto.getCriadoPor(),
+                produto.getAtualizadoPor()
         );
     }
 }

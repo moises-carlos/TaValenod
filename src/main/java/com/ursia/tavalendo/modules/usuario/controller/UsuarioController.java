@@ -2,6 +2,7 @@ package com.ursia.tavalendo.modules.usuario.controller;
 
 import com.ursia.tavalendo.core.base.ControllerGenerico;
 import com.ursia.tavalendo.core.base.RespostaApi;
+import com.ursia.tavalendo.modules.usuario.dto.CriarGerenteRedeRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.CriarGerenteRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.CriarOperadorRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.UsuarioResponseDTO;
@@ -56,6 +57,16 @@ public class UsuarioController extends ControllerGenerico<Usuario, Long, Usuario
                 .body(RespostaApi.criado(resposta, "Gerente criado com sucesso."));
     }
 
+    @PostMapping("/gerente-rede")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<RespostaApi<UsuarioResponseDTO>> criarGerenteRede(
+            @Valid @RequestBody CriarGerenteRedeRequestDTO dto
+    ) {
+        UsuarioResponseDTO resposta = usuarioService.criarGerenteRede(dto);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(RespostaApi.criado(resposta, "Gerente de rede criado com sucesso."));
+    }
+
     @PostMapping("/operador")
     @PreAuthorize("hasRole('GERENTE')")
     public ResponseEntity<RespostaApi<UsuarioResponseDTO>> criarOperador(
@@ -78,6 +89,12 @@ public class UsuarioController extends ControllerGenerico<Usuario, Long, Usuario
         UsuarioResponseDTO resposta = usuarioService.criarUsuarioNaLoja(dto, estabelecimentoId, Role.GERENTE);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(RespostaApi.criado(resposta, "Gerente criado com sucesso."));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @usuarioAutenticado.get().id == #id")
+    public ResponseEntity<RespostaApi<UsuarioResponseDTO>> buscarUsuario(@PathVariable Long id) {
+        return super.buscarPorId(id);
     }
 
     @Override

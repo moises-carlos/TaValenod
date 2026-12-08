@@ -1,7 +1,6 @@
 package com.ursia.tavalendo.modules.auth.controller;
 
 import com.ursia.tavalendo.core.base.RespostaApi;
-import com.ursia.tavalendo.modules.auth.dto.CadastroRequestDTO;
 import com.ursia.tavalendo.modules.auth.dto.LoginRequestDTO;
 import com.ursia.tavalendo.modules.auth.dto.LoginResponseDTO;
 import com.ursia.tavalendo.modules.auth.dto.RefreshRequestDTO;
@@ -17,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST responsável pelos endpoints de autenticação (/api/v1/auth).
- * Rotas públicas: login, refresh de token e cadastro de estabelecimento.
+ * Rotas públicas: login, refresh (com rotação) e logout.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -34,13 +33,12 @@ public class AuthController {
         return ResponseEntity.ok(RespostaApi.sucesso(resposta, "Login realizado com sucesso."));
     }
 
-    @PostMapping("/cadastro")
-    public ResponseEntity<RespostaApi<LoginResponseDTO>> cadastrar(
-            @Valid @RequestBody CadastroRequestDTO dto
+    @PostMapping("/logout")
+    public ResponseEntity<RespostaApi<Void>> logout(
+            @Valid @RequestBody RefreshRequestDTO dto
     ) {
-        LoginResponseDTO resposta = authService.cadastrar(dto);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(RespostaApi.criado(resposta, "Cadastro realizado com sucesso."));
+        authService.logout(dto);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Logout realizado com sucesso."));
     }
 
     @PostMapping("/refresh")

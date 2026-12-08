@@ -26,6 +26,9 @@ class IsolamentoEstabelecimentoTest {
     @Autowired
     private ProdutoRepository produtoRepository;
 
+    @Autowired
+    private com.ursia.tavalendo.modules.produto.repository.MovimentacaoBaixaRepository movimentacaoBaixaRepository;
+
     @Test
     void naoDeveRetornarProdutosDeOutroEstabelecimento() {
         Estabelecimento lojaA = estabelecimentoRepository.save(
@@ -65,38 +68,32 @@ class IsolamentoEstabelecimentoTest {
         Estabelecimento lojaB = estabelecimentoRepository.save(
                 Estabelecimento.builder().nome("Loja Histórico B").cnpj("44444444444444").build());
 
-        var pA = produtoRepository.save(com.ursia.tavalendo.modules.produto.model.Produto.builder()
-                .nome("Produto Baixado Loja A")
+        movimentacaoBaixaRepository.save(com.ursia.tavalendo.modules.produto.model.MovimentacaoBaixa.builder()
+                .estabelecimentoId(lojaA.getId())
+                .produtoId(1L)
+                .produtoNome("Produto Baixado Loja A")
                 .quantidade(2)
-                .dataValidade(LocalDate.now().plusDays(2))
-                .situacaoValidade(com.ursia.tavalendo.modules.produto.model.SituacaoValidade.CRITICO)
-                .estabelecimento(lojaA)
-                .motivoBaixa(com.ursia.tavalendo.modules.produto.model.MotivoBaixa.DESCARTADO)
+                .motivo(com.ursia.tavalendo.modules.produto.model.MotivoBaixa.DESCARTADO)
                 .dataBaixa(LocalDate.now())
                 .build());
-        pA.setAtivo(false);
-        produtoRepository.save(pA);
-
-        var pB = produtoRepository.save(com.ursia.tavalendo.modules.produto.model.Produto.builder()
-                .nome("Produto Baixado Loja B")
+        movimentacaoBaixaRepository.save(com.ursia.tavalendo.modules.produto.model.MovimentacaoBaixa.builder()
+                .estabelecimentoId(lojaB.getId())
+                .produtoId(2L)
+                .produtoNome("Produto Baixado Loja B")
                 .quantidade(1)
-                .dataValidade(LocalDate.now().plusDays(1))
-                .situacaoValidade(com.ursia.tavalendo.modules.produto.model.SituacaoValidade.CRITICO)
-                .estabelecimento(lojaB)
-                .motivoBaixa(com.ursia.tavalendo.modules.produto.model.MotivoBaixa.VENDIDO)
+                .motivo(com.ursia.tavalendo.modules.produto.model.MotivoBaixa.VENDIDO)
                 .dataBaixa(LocalDate.now())
                 .build());
-        pB.setAtivo(false);
-        produtoRepository.save(pB);
 
-        var resultado = produtoRepository.findAll(
-                ProdutoSpecification.filtrarHistoricoBaixas(lojaA.getId(), null, null, null),
+        var resultado = movimentacaoBaixaRepository.findAll(
+                com.ursia.tavalendo.modules.produto.specification.MovimentacaoBaixaSpecification
+                        .filtrar(lojaA.getId(), null, null, null),
                 PageRequest.of(0, 10)
         );
 
         assertThat(resultado.getContent()).hasSize(1);
-        assertThat(resultado.getContent().get(0).getNome()).isEqualTo("Produto Baixado Loja A");
-        assertThat(resultado.getContent().get(0).getMotivoBaixa())
+        assertThat(resultado.getContent().get(0).getProdutoNome()).isEqualTo("Produto Baixado Loja A");
+        assertThat(resultado.getContent().get(0).getMotivo())
                 .isEqualTo(com.ursia.tavalendo.modules.produto.model.MotivoBaixa.DESCARTADO);
     }
 
