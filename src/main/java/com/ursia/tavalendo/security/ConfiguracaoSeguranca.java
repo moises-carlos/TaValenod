@@ -28,6 +28,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class ConfiguracaoSeguranca {
 
     private final FiltroAutenticacaoJwt filtroAutenticacaoJwt;
+    private final LimitadorTentativasAutenticacao limitadorTentativasAutenticacao;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -39,11 +40,15 @@ public class ConfiguracaoSeguranca {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/**",
+                                "/actuator/health",
+                                "/actuator/health/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/error"
                         ).permitAll()
+                        // Métricas e demais endpoints do Actuator: somente ADMIN (health fica público acima).
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
@@ -66,6 +71,7 @@ public class ConfiguracaoSeguranca {
                             );
                         })
                 )
+                .addFilterBefore(limitadorTentativasAutenticacao, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(filtroAutenticacaoJwt, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

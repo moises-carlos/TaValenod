@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * Componente responsável pela geração e validação de tokens JWT,
@@ -38,21 +39,31 @@ public class ProvedorTokenJwt {
         this.clock = clock;
     }
 
+    /** Valor do claim {@code tipo} para tokens de acesso. */
+    public static final String TIPO_ACCESS = "access";
+
+    /** Valor do claim {@code tipo} para tokens de renovação. */
+    public static final String TIPO_REFRESH = "refresh";
+
+    private static final String CLAIM_TIPO = "tipo";
+
     public String gerarAccessToken(String subject, String role) {
-        return gerarToken(subject, role, validadeAccessTokenSegundos);
+        return gerarToken(subject, role, TIPO_ACCESS, validadeAccessTokenSegundos);
     }
 
     public String gerarRefreshToken(String subject, String role) {
-        return gerarToken(subject, role, validadeRefreshTokenSegundos);
+        return gerarToken(subject, role, TIPO_REFRESH, validadeRefreshTokenSegundos);
     }
 
-    private String gerarToken(String subject, String role, long validadeSegundos) {
+    private String gerarToken(String subject, String role, String tipo, long validadeSegundos) {
         Instant agora = Instant.now(clock);
         Instant expiracao = agora.plusSeconds(validadeSegundos);
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(subject)
                 .claim("role", role)
+                .claim(CLAIM_TIPO, tipo)
                 .issuedAt(Date.from(agora))
                 .expiration(Date.from(expiracao))
                 .signWith(chaveSecreta)
@@ -72,8 +83,20 @@ public class ProvedorTokenJwt {
         }
     }
 
+    /** Valida assinatura, expiração e se o token é do tipo esperado (access ou refresh). */
+    public boolean validarToken(String token, String tipoEsperado) {
+        if (!validarToken(token)) {
+            return false;
+        }
+        return tipoEsperado.equals(extrairClaims(token).get(CLAIM_TIPO, String.class));
+    }
+
     public String extrairSubject(String token) {
         return extrairClaims(token).getSubject();
+    }
+
+    public Instant extrairExpiracao(String token) {
+        return extrairClaims(token).getExpiration().toInstant();
     }
 
     public String extrairRole(String token) {

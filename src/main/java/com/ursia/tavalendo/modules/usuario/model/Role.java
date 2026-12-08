@@ -7,5 +7,7 @@ package com.ursia.tavalendo.modules.usuario.model;
 public enum Role {
     ADMIN,
     GERENTE,
-    OPERADOR
+    OPERADOR,
+    /** Gerente de uma rede de lojas: visão consolidada e transferências entre as lojas da rede. */
+    GERENTE_REDE
 }

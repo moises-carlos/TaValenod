@@ -15,7 +15,8 @@ public record UsuarioResponseDTO(
         String email,
         Role role,
         Long estabelecimentoId,
-        LocalDateTime criadoEm
+        LocalDateTime criadoEm,
+        Long redeId
 ) {
     public static UsuarioResponseDTO deEntidade(Usuario usuario) {
         return new UsuarioResponseDTO(
@@ -24,7 +25,8 @@ public record UsuarioResponseDTO(
                 usuario.getEmail(),
                 usuario.getRole(),
                 usuario.getEstabelecimento() != null ? usuario.getEstabelecimento().getId() : null,
-                usuario.getCriadoEm()
+                usuario.getCriadoEm(),
+                usuario.getRede() != null ? usuario.getRede().getId() : null
         );
     }
 }

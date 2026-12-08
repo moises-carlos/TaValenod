@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST responsável pelos endpoints de autenticação (/api/v1/auth).
- * Rotas públicas: login e refresh de token.
+ * Rotas públicas: login, refresh (com rotação) e logout.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -30,6 +30,14 @@ public class AuthController {
     ) {
         LoginResponseDTO resposta = authService.login(dto);
         return ResponseEntity.ok(RespostaApi.sucesso(resposta, "Login realizado com sucesso."));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<RespostaApi<Void>> logout(
+            @Valid @RequestBody RefreshRequestDTO dto
+    ) {
+        authService.logout(dto);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Logout realizado com sucesso."));
     }
 
     @PostMapping("/refresh")

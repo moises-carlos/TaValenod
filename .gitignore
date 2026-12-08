@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Segredos locais (token do bot etc.) - nunca versionar
+/config/
+
+# Variáveis do docker compose (segredos de produção)
+.env

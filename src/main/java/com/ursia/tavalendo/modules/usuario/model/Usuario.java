@@ -1,6 +1,7 @@
 package com.ursia.tavalendo.modules.usuario.model;
 
 import com.ursia.tavalendo.core.base.EntidadeBase;
+import com.ursia.tavalendo.modules.rede.model.Rede;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,6 +33,7 @@ public class Usuario extends EntidadeBase<Long> {
     @Column(nullable = false, length = 120)
     private String nome;
 
+    // A unicidade vale só para usuários ativos: índice parcial idx_usuarios_email_ativo (migration V2).
     @Column(nullable = false, length = 150)
     private String email;
 
@@ -46,4 +48,9 @@ public class Usuario extends EntidadeBase<Long> {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "estabelecimento_id")
     private Estabelecimento estabelecimento;
+
+    /** Rede do usuário; preenchida apenas para o papel GERENTE_REDE. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rede_id")
+    private Rede rede;
 }

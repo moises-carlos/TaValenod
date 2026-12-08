@@ -11,12 +11,14 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -50,6 +52,12 @@ public class Produto extends EntidadeBase<Long> {
     @Column(length = 80)
     private String categoria;
 
+    @Column(name = "preco_custo", precision = 12, scale = 2)
+    private BigDecimal precoCusto;
+
+    @Column(name = "preco_venda", precision = 12, scale = 2)
+    private BigDecimal precoVenda;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "motivo_baixa", length = 30)
     private MotivoBaixa motivoBaixa;
@@ -63,6 +71,10 @@ public class Produto extends EntidadeBase<Long> {
     @Enumerated(EnumType.STRING)
     @Column(name = "situacao_validade", nullable = false, length = 30)
     private SituacaoValidade situacaoValidade;
+
+    @Version
+    @Column(name = "versao", nullable = false)
+    private Long versao;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "estabelecimento_id", nullable = false)

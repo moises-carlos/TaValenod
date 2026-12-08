@@ -19,7 +19,7 @@ public record CriarGerenteRequestDTO(
         String email,
 
         @NotBlank(message = "A senha é obrigatória.")
-        @Size(min = 6, message = "A senha deve ter no mínimo 6 caracteres.")
+        @Size(min = 8, max = 72, message = "A senha deve ter entre 8 e 72 caracteres.")
         String senha,
 
         @NotNull(message = "O estabelecimento é obrigatório.")
