@@ -35,7 +35,9 @@ import java.util.Optional;
 
 /**
  * Serviço responsável pelas regras de negócio do domínio de Produto.
- * Todas as operações são isoladas pelo estabelecimento do usuário autenticado.
+ * Todas as operações são isoladas por estabelecimento: as versões sem {@code estabelecimentoId}
+ * usam a loja do usuário autenticado; as que recebem o id servem às rotas do ADMIN, que
+ * validam a loja da URL antes de chamar.
  */
 @Service
 public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
@@ -113,7 +115,15 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     /** Busca um produto ativo garantindo que pertence ao estabelecimento do usuário logado. */
     Produto buscarProdutoAtivoDaLoja(Long id) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return buscarProdutoAtivo(usuarioAutenticado.getEstabelecimentoId(), id);
+    }
+
+    /**
+     * Busca um produto ativo garantindo que pertence ao estabelecimento informado.
+     * Os métodos que recebem {@code estabelecimentoId} não checam quem está logado: quem chama
+     * (a loja, pelo usuário autenticado, ou o ADMIN, pela loja da URL) já validou o escopo.
+     */
+    public Produto buscarProdutoAtivo(Long estabelecimentoId, Long id) {
         return produtoRepository.findById(id)
                 .filter(Produto::getAtivo)
                 .filter(p -> p.getEstabelecimento().getId().equals(estabelecimentoId))
@@ -123,20 +133,33 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     @Transactional(readOnly = true)
     public ProdutoResponseDTO buscarDaLoja(Long id) {
-        return ProdutoResponseDTO.deEntidade(buscarProdutoAtivoDaLoja(id), clock);
+        return buscarNaLoja(usuarioAutenticado.getEstabelecimentoId(), id);
+    }
+
+    @Transactional(readOnly = true)
+    public ProdutoResponseDTO buscarNaLoja(Long estabelecimentoId, Long id) {
+        return ProdutoResponseDTO.deEntidade(buscarProdutoAtivo(estabelecimentoId, id), clock);
     }
 
     @Transactional
     public void excluirDaLoja(Long id) {
-        Produto produto = buscarProdutoAtivoDaLoja(id);
+        excluirNaLoja(usuarioAutenticado.getEstabelecimentoId(), id);
+    }
+
+    @Transactional
+    public void excluirNaLoja(Long estabelecimentoId, Long id) {
+        Produto produto = buscarProdutoAtivo(estabelecimentoId, id);
         produto.setAtivo(false);
         produtoRepository.save(produto);
     }
 
     @Transactional(readOnly = true)
     public DashboardResponseDTO obterResumoDashboard() {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return obterResumoDashboard(usuarioAutenticado.getEstabelecimentoId());
+    }
 
+    @Transactional(readOnly = true)
+    public DashboardResponseDTO obterResumoDashboard(Long estabelecimentoId) {
         // Uma consulta agrupada por situação (antes eram seis: total, uma por situação e o valor).
         List<ResumoSituacaoDTO> resumo = produtoRepository.resumirPorSituacao(estabelecimentoId);
         Map<SituacaoValidade, Long> contagem = new EnumMap<>(SituacaoValidade.class);
@@ -178,16 +201,12 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     @Transactional
     public ProdutoResponseDTO atualizar(Long id, ProdutoRequestDTO dto) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return atualizar(usuarioAutenticado.getEstabelecimentoId(), id, dto);
+    }
 
-        Produto produto = produtoRepository.findById(id)
-                .filter(Produto::getAtivo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Produto não encontrado para o ID: " + id));
-
-        if (!produto.getEstabelecimento().getId().equals(estabelecimentoId)) {
-            throw new RecursoNaoEncontradoException("Produto não encontrado para o ID: " + id);
-        }
+    @Transactional
+    public ProdutoResponseDTO atualizar(Long estabelecimentoId, Long id, ProdutoRequestDTO dto) {
+        Produto produto = buscarProdutoAtivo(estabelecimentoId, id);
 
         produto.setNome(dto.nome());
         produto.setCodigoBarras(dto.codigoBarras());
@@ -212,8 +231,11 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     @Transactional(readOnly = true)
     public Page<ProdutoResponseDTO> buscar(FiltroProdutoDTO filtro, Pageable pageable) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return buscar(usuarioAutenticado.getEstabelecimentoId(), filtro, pageable);
+    }
 
+    @Transactional(readOnly = true)
+    public Page<ProdutoResponseDTO> buscar(Long estabelecimentoId, FiltroProdutoDTO filtro, Pageable pageable) {
         return produtoRepository.findAll(
                 ProdutoSpecification.filtrar(estabelecimentoId, filtro),
                 pageable
@@ -222,8 +244,11 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     @Transactional(readOnly = true)
     public List<ProdutoResponseDTO> listarAlertas() {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return listarAlertas(usuarioAutenticado.getEstabelecimentoId());
+    }
 
+    @Transactional(readOnly = true)
+    public List<ProdutoResponseDTO> listarAlertas(Long estabelecimentoId) {
         return produtoRepository
                 .findByEstabelecimentoIdAndSituacaoValidadeNotAndAtivoTrueOrderByDataValidadeAsc(
                         estabelecimentoId, SituacaoValidade.OK)

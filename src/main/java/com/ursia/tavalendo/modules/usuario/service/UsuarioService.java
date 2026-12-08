@@ -3,6 +3,9 @@ package com.ursia.tavalendo.modules.usuario.service;
 import com.ursia.tavalendo.core.base.ServiceGenericoAbstrato;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
+import com.ursia.tavalendo.modules.admin.model.AlvoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.model.TipoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.service.AcaoAdminService;
 import com.ursia.tavalendo.modules.rede.model.Rede;
 import com.ursia.tavalendo.modules.rede.repository.RedeRepository;
 import com.ursia.tavalendo.modules.usuario.dto.CriarGerenteRedeRequestDTO;
@@ -30,18 +33,32 @@ public class UsuarioService extends ServiceGenericoAbstrato<Usuario, Long> {
     private final EstabelecimentoRepository estabelecimentoRepository;
     private final RedeRepository redeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AcaoAdminService acaoAdminService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             EstabelecimentoRepository estabelecimentoRepository,
             RedeRepository redeRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            AcaoAdminService acaoAdminService
     ) {
         super(usuarioRepository);
         this.usuarioRepository = usuarioRepository;
         this.estabelecimentoRepository = estabelecimentoRepository;
         this.redeRepository = redeRepository;
         this.passwordEncoder = passwordEncoder;
+        this.acaoAdminService = acaoAdminService;
+    }
+
+    /** Exclusão lógica de usuário pelo ADMIN, registrada no log de ações. */
+    @Override
+    @Transactional
+    public void deletar(Long id) {
+        Usuario usuario = buscarPorId(id);
+        Long lojaId = usuario.getEstabelecimento() != null ? usuario.getEstabelecimento().getId() : null;
+        super.deletar(id);
+        acaoAdminService.registrar(TipoAcaoAdmin.USUARIO_EXCLUIDO, AlvoAcaoAdmin.USUARIO,
+                id, lojaId, usuario.getEmail() + " (" + usuario.getRole() + ")");
     }
 
     @Transactional
@@ -61,7 +78,10 @@ public class UsuarioService extends ServiceGenericoAbstrato<Usuario, Long> {
                 .rede(rede)
                 .build();
 
-        return UsuarioResponseDTO.deEntidade(salvar(gerenteRede));
+        Usuario salvo = salvar(gerenteRede);
+        acaoAdminService.registrar(TipoAcaoAdmin.GERENTE_REDE_CRIADO, AlvoAcaoAdmin.USUARIO,
+                salvo.getId(), null, salvo.getEmail() + " na rede " + rede.getNome());
+        return UsuarioResponseDTO.deEntidade(salvo);
     }
 
     @Transactional
@@ -81,7 +101,10 @@ public class UsuarioService extends ServiceGenericoAbstrato<Usuario, Long> {
                 .estabelecimento(estabelecimento)
                 .build();
 
-        return UsuarioResponseDTO.deEntidade(salvar(gerente));
+        Usuario salvo = salvar(gerente);
+        acaoAdminService.registrar(TipoAcaoAdmin.GERENTE_CRIADO, AlvoAcaoAdmin.USUARIO,
+                salvo.getId(), estabelecimento.getId(), salvo.getEmail());
+        return UsuarioResponseDTO.deEntidade(salvo);
     }
 
     @Transactional
