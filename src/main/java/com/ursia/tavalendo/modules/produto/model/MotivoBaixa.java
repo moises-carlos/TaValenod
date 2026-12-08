@@ -8,5 +8,7 @@ public enum MotivoBaixa {
     DESCARTADO,
     RETIRADO,
     /** Saída por transferência para outra loja da rede (não é perda). */
-    TRANSFERIDO
+    TRANSFERIDO,
+    /** Correção de estoque (contagem errada, cadastro duplicado): não é perda nem venda. */
+    AJUSTE
 }

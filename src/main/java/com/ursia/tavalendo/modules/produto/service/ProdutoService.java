@@ -48,13 +48,15 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
     private final UsuarioAutenticado usuarioAutenticado;
     private final CatalogoExternoService catalogoExternoService;
     private final Clock clock;
+    private final RegistradorBaixa registradorBaixa;
 
     public ProdutoService(
             ProdutoRepository produtoRepository,
             EstabelecimentoRepository estabelecimentoRepository,
             UsuarioAutenticado usuarioAutenticado,
             CatalogoExternoService catalogoExternoService,
-            Clock clock
+            Clock clock,
+            RegistradorBaixa registradorBaixa
     ) {
         super(produtoRepository);
         this.produtoRepository = produtoRepository;
@@ -62,6 +64,7 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
         this.usuarioAutenticado = usuarioAutenticado;
         this.catalogoExternoService = catalogoExternoService;
         this.clock = clock;
+        this.registradorBaixa = registradorBaixa;
     }
 
     @Transactional
@@ -169,11 +172,19 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
         produto.setCodigoBarras(dto.codigoBarras());
         produto.setLote(dto.lote());
         produto.setCategoria(dto.categoria());
-        produto.setQuantidade(dto.quantidade());
         produto.setPrecoCusto(dto.precoCusto());
         produto.setPrecoVenda(dto.precoVenda());
         produto.setDataValidade(dto.dataValidade());
         produto.setSituacaoValidade(calcularSituacaoValidade(dto.dataValidade()));
+
+        // Aumentar é reposição. Reduzir pela edição vira uma baixa AJUSTE no histórico,
+        // para nenhuma saída de estoque sumir sem registro (perdas devem usar /baixa).
+        int diferenca = produto.getQuantidade() - dto.quantidade();
+        if (diferenca > 0) {
+            registradorBaixa.registrar(produto, MotivoBaixa.AJUSTE, diferenca);
+        } else {
+            produto.setQuantidade(dto.quantidade());
+        }
 
         return ProdutoResponseDTO.deEntidade(produtoRepository.save(produto), clock);
     }

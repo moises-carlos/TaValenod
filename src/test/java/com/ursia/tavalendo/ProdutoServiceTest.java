@@ -8,6 +8,7 @@ import com.ursia.tavalendo.modules.produto.model.SituacaoValidade;
 import com.ursia.tavalendo.modules.produto.repository.ProdutoRepository;
 import com.ursia.tavalendo.modules.produto.service.CatalogoExternoService;
 import com.ursia.tavalendo.modules.produto.service.ProdutoService;
+import com.ursia.tavalendo.modules.produto.service.RegistradorBaixa;
 import com.ursia.tavalendo.modules.usuario.repository.EstabelecimentoRepository;
 import com.ursia.tavalendo.security.UsuarioAutenticado;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +38,7 @@ class ProdutoServiceTest {
     private UsuarioAutenticado usuarioAutenticado;
     private CatalogoExternoService catalogoExternoService;
     private Clock clockFixo;
+    private RegistradorBaixa registradorBaixa;
 
     @BeforeEach
     void setUp() {
@@ -48,13 +50,15 @@ class ProdutoServiceTest {
         produtoRepository = mock(ProdutoRepository.class);
         usuarioAutenticado = mock(UsuarioAutenticado.class);
         catalogoExternoService = mock(CatalogoExternoService.class);
+        registradorBaixa = mock(RegistradorBaixa.class);
 
         produtoService = new ProdutoService(
                 produtoRepository,
                 mock(EstabelecimentoRepository.class),
                 usuarioAutenticado,
                 catalogoExternoService,
-                clockFixo
+                clockFixo,
+                registradorBaixa
         );
 
         setField(produtoService, "limiteCriticoDias", 7L);
