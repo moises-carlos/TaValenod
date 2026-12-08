@@ -86,14 +86,18 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
             @Param("estabelecimentoId") Long estabelecimentoId,
             @Param("situacaoExcluida") SituacaoValidade situacaoExcluida);
 
+    /**
+     * Define a situação dos produtos ativos com validade em [inicio, fim] (inclusive).
+     * Os dois limites são obrigatórios: parâmetro nulo em "? IS NULL" não tem tipo no PostgreSQL.
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE Produto p
                SET p.situacaoValidade = :situacao
              WHERE p.ativo = true
                AND p.situacaoValidade <> :situacao
-               AND (:inicio IS NULL OR p.dataValidade >= :inicio)
-               AND (:fim    IS NULL OR p.dataValidade <= :fim)
+               AND p.dataValidade >= :inicio
+               AND p.dataValidade <= :fim
             """)
     int atualizarSituacaoPorFaixa(
             @Param("situacao") SituacaoValidade situacao,
