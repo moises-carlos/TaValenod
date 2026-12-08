@@ -30,7 +30,8 @@ import java.util.stream.Collectors;
  * Importa produtos em lote a partir de um CSV (separador ponto e vírgula ou vírgula).
  * Colunas obrigatórias: nome, quantidade, dataValidade. Opcionais: categoria, codigoBarras,
  * lote, precoCusto, precoVenda. Datas em yyyy-MM-dd ou dd/MM/yyyy; decimais com ponto ou vírgula.
- * Linhas válidas são gravadas; as inválidas são reportadas sem impedir as demais.
+ * A importação é tudo ou nada: o arquivo inteiro é validado antes e, se alguma linha tiver erro,
+ * nenhum produto é gravado (assim reenviar o arquivo corrigido não duplica produtos).
  */
 @Service
 @RequiredArgsConstructor
@@ -76,7 +77,7 @@ public class ImportacaoProdutoService {
         }
 
         List<ErroLinha> erros = new ArrayList<>();
-        int importados = 0;
+        List<ProdutoRequestDTO> validos = new ArrayList<>();
         for (int i = 1; i < linhas.size(); i++) {
             int numeroLinha = i + 1;
             try {
@@ -89,13 +90,17 @@ public class ImportacaoProdutoService {
                     erros.add(new ErroLinha(numeroLinha, violacoes));
                     continue;
                 }
-                produtoService.cadastrar(dto);
-                importados++;
+                validos.add(dto);
             } catch (IllegalArgumentException e) {
                 erros.add(new ErroLinha(numeroLinha, e.getMessage()));
             }
         }
-        return new ImportacaoProdutosResponseDTO(linhas.size() - 1, importados, erros);
+        int totalLinhas = linhas.size() - 1;
+        if (!erros.isEmpty()) {
+            return new ImportacaoProdutosResponseDTO(totalLinhas, 0, erros);
+        }
+        int importados = produtoService.cadastrarEmLote(validos);
+        return new ImportacaoProdutosResponseDTO(totalLinhas, importados, erros);
     }
 
     private List<String> lerLinhas(MultipartFile arquivo) {

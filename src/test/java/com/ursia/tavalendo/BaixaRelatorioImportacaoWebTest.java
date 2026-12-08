@@ -225,7 +225,32 @@ class BaixaRelatorioImportacaoWebTest {
     }
 
     @Test
-    void importacaoCsvDeveGravarLinhasValidasEReportarErros() throws Exception {
+    void importacaoCsvValidaDeveGravarTodasAsLinhas() throws Exception {
+        String csv = "Nome;Categoria;Código de Barras;Quantidade;Validade;Custo;Venda\n"
+                + "Arroz 5kg;Grãos;7891000100103;10;25/12/2030;\"22,50\";29,90\n"
+                + "Feijão;Grãos;7891000100110;5;2030-11-01;8.40;\n";
+        MockMultipartFile arquivo = new MockMultipartFile(
+                "arquivo", "produtos.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/api/v1/produtos/importar").file(arquivo)
+                        .header("Authorization", bearer(operadorA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensagem").value("Importação concluída."))
+                .andExpect(jsonPath("$.dados.totalLinhas").value(2))
+                .andExpect(jsonPath("$.dados.importados").value(2))
+                .andExpect(jsonPath("$.dados.erros.length()").value(0));
+
+        var produtos = produtoRepository.findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(lojaA.getId());
+        assertThat(produtos).extracting(Produto::getNome).containsExactlyInAnyOrder("Arroz 5kg", "Feijão");
+        assertThat(produtos).filteredOn(p -> p.getNome().equals("Arroz 5kg"))
+                .first().extracting(Produto::getPrecoCusto).isEqualTo(new BigDecimal("22.50"));
+        assertThat(produtos).allSatisfy(p -> assertThat(p.getSituacaoValidade()).isEqualTo(SituacaoValidade.OK));
+        // isolamento: a loja B continua sem produtos
+        assertThat(produtoRepository.findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(lojaB.getId())).isEmpty();
+    }
+
+    @Test
+    void importacaoComLinhaInvalidaNaoGravaNenhumProdutoEListaOsErros() throws Exception {
         String csv = "Nome;Categoria;Código de Barras;Quantidade;Validade;Custo;Venda\n"
                 + "Arroz 5kg;Grãos;7891000100103;10;25/12/2030;\"22,50\";29,90\n"
                 + "Feijão;Grãos;7891000100110;5;2030-11-01;8.40;\n"
@@ -237,18 +262,15 @@ class BaixaRelatorioImportacaoWebTest {
         mockMvc.perform(multipart("/api/v1/produtos/importar").file(arquivo)
                         .header("Authorization", bearer(operadorA)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensagem").value(
+                        "Nenhum produto foi importado: corrija as linhas com erro e envie o arquivo novamente."))
                 .andExpect(jsonPath("$.dados.totalLinhas").value(4))
-                .andExpect(jsonPath("$.dados.importados").value(2))
+                .andExpect(jsonPath("$.dados.importados").value(0))
                 .andExpect(jsonPath("$.dados.erros.length()").value(2))
                 .andExpect(jsonPath("$.dados.erros[0].linha").value(4))
                 .andExpect(jsonPath("$.dados.erros[1].linha").value(5));
 
-        var produtos = produtoRepository.findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(lojaA.getId());
-        assertThat(produtos).extracting(Produto::getNome).contains("Arroz 5kg", "Feijão");
-        assertThat(produtos).filteredOn(p -> p.getNome().equals("Arroz 5kg"))
-                .first().extracting(Produto::getPrecoCusto).isEqualTo(new BigDecimal("22.50"));
-        // isolamento: a loja B continua sem produtos
-        assertThat(produtoRepository.findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(lojaB.getId())).isEmpty();
+        assertThat(produtoRepository.findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(lojaA.getId())).isEmpty();
     }
 
     @Test

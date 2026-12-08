@@ -3,8 +3,8 @@ package com.ursia.tavalendo.modules.produto.dto;
 import java.util.List;
 
 /**
- * Resultado da importação de produtos por CSV: linhas válidas são gravadas e as inválidas
- * são listadas com o motivo, sem impedir as demais.
+ * Resultado da importação de produtos por CSV. É tudo ou nada: com qualquer linha inválida,
+ * {@code importados} é 0 e {@code erros} lista cada linha a corrigir antes de reenviar.
  */
 public record ImportacaoProdutosResponseDTO(
         int totalLinhas,

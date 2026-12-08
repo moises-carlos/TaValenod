@@ -69,14 +69,33 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
 
     @Transactional
     public ProdutoResponseDTO cadastrar(ProdutoRequestDTO dto) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        Produto produto = montarProduto(dto, estabelecimentoDoUsuario());
+        return ProdutoResponseDTO.deEntidade(salvar(produto), clock);
+    }
 
-        Estabelecimento estabelecimento = estabelecimentoRepository
+    /**
+     * Cadastra vários produtos de uma vez na loja do usuário (importação por CSV):
+     * a loja é buscada uma única vez e os produtos são gravados juntos.
+     */
+    @Transactional
+    public int cadastrarEmLote(List<ProdutoRequestDTO> dtos) {
+        Estabelecimento estabelecimento = estabelecimentoDoUsuario();
+        List<Produto> produtos = dtos.stream().map(dto -> montarProduto(dto, estabelecimento)).toList();
+        produtos.forEach(this::antesDeSalvar);
+        produtoRepository.saveAll(produtos);
+        return produtos.size();
+    }
+
+    private Estabelecimento estabelecimentoDoUsuario() {
+        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return estabelecimentoRepository
                 .findById(estabelecimentoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Estabelecimento não encontrado para o ID: " + estabelecimentoId));
+    }
 
-        Produto produto = Produto.builder()
+    private Produto montarProduto(ProdutoRequestDTO dto, Estabelecimento estabelecimento) {
+        return Produto.builder()
                 .nome(dto.nome())
                 .categoria(dto.categoria())
                 .codigoBarras(dto.codigoBarras())
@@ -87,8 +106,6 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
                 .dataValidade(dto.dataValidade())
                 .estabelecimento(estabelecimento)
                 .build();
-
-        return ProdutoResponseDTO.deEntidade(salvar(produto), clock);
     }
 
     /** Busca um produto ativo garantindo que pertence ao estabelecimento do usuário logado. */

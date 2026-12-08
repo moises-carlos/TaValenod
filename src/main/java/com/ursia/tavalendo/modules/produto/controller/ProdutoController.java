@@ -162,7 +162,10 @@ public class ProdutoController extends ControllerGenerico<Produto, Long, Produto
             @RequestParam("arquivo") MultipartFile arquivo
     ) {
         ImportacaoProdutosResponseDTO resultado = importacaoProdutoService.importar(arquivo);
-        return ResponseEntity.ok(RespostaApi.sucesso(resultado, "Importação concluída."));
+        String mensagem = resultado.erros().isEmpty()
+                ? "Importação concluída."
+                : "Nenhum produto foi importado: corrija as linhas com erro e envie o arquivo novamente.";
+        return ResponseEntity.ok(RespostaApi.sucesso(resultado, mensagem));
     }
 
     @GetMapping("/codigo/{codigoBarras}")
