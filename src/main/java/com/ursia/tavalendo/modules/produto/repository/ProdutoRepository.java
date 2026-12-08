@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.ursia.tavalendo.modules.produto.dto.ContagemSituacaoDTO;
+import com.ursia.tavalendo.modules.produto.dto.ResumoSituacaoDTO;
 import com.ursia.tavalendo.modules.produto.dto.ValorEmRiscoLojaDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -54,6 +55,16 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
              GROUP BY p.estabelecimento.id, p.situacaoValidade
             """)
     List<ContagemSituacaoDTO> contarPorEstabelecimentoESituacao(@Param("ids") Collection<Long> ids);
+
+    /** Contagem e valor de custo dos produtos ativos da loja por situação: o dashboard em uma consulta. */
+    @Query("""
+            SELECT new com.ursia.tavalendo.modules.produto.dto.ResumoSituacaoDTO(
+                       p.situacaoValidade, COUNT(p), SUM(p.quantidade * p.precoCusto))
+              FROM Produto p
+             WHERE p.estabelecimento.id = :estabelecimentoId AND p.ativo = true
+             GROUP BY p.situacaoValidade
+            """)
+    List<ResumoSituacaoDTO> resumirPorSituacao(@Param("estabelecimentoId") Long estabelecimentoId);
 
     /** Valor em risco (quantidade x custo de produtos fora da situação OK) por loja. */
     @Query("""

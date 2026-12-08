@@ -56,7 +56,7 @@ class EdicaoQuantidadeWebTest {
     @BeforeEach
     void preparar() {
         loja = estabelecimentoRepository.save(
-                Estabelecimento.builder().nome("Loja Ajuste").cnpj("93000000000001").build());
+                Estabelecimento.builder().nome("Loja Ajuste").cnpj("94000000000001").build());
         Usuario operador = usuarioRepository.save(Usuario.builder().nome("Operador").email("op.ajuste@teste.com")
                 .senha("hash").role(Role.OPERADOR).estabelecimento(loja).build());
         token = "Bearer " + provedorTokenJwt.gerarAccessToken(operador.getEmail(), operador.getRole().name());

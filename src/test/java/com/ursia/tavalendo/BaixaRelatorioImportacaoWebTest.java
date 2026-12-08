@@ -193,10 +193,29 @@ class BaixaRelatorioImportacaoWebTest {
         produto(lojaA, "Crítico", 10, "2.50", SituacaoValidade.CRITICO, "X");  // 25,00
         produto(lojaA, "Vencido", 2, "5.00", SituacaoValidade.VENCIDO, "X");   // 10,00
         produto(lojaA, "Ok", 100, "9.00", SituacaoValidade.OK, "X");           // fora do risco
+        produto(lojaA, "Atenção sem custo", 4, null, SituacaoValidade.ATENCAO, "X"); // conta, sem valor
+        Produto inativo = produto(lojaA, "Baixado", 7, "1.00", SituacaoValidade.CRITICO, "X");
+        inativo.setAtivo(false);
+        produtoRepository.save(inativo);
+        produto(lojaB, "Outra loja", 50, "3.00", SituacaoValidade.VENCIDO, "X");
 
         mockMvc.perform(get("/api/v1/produtos/dashboard").header("Authorization", bearer(operadorA)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dados.totalProdutos").value(4))
+                .andExpect(jsonPath("$.dados.ok").value(1))
+                .andExpect(jsonPath("$.dados.atencao").value(1))
+                .andExpect(jsonPath("$.dados.critico").value(1))
+                .andExpect(jsonPath("$.dados.vencidos").value(1))
                 .andExpect(jsonPath("$.dados.valorEmRisco").value(35.0));
+    }
+
+    @Test
+    void dashboardDeLojaSemProdutosDeveVirZerado() throws Exception {
+        mockMvc.perform(get("/api/v1/produtos/dashboard").header("Authorization", bearer(operadorA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dados.totalProdutos").value(0))
+                .andExpect(jsonPath("$.dados.vencidos").value(0))
+                .andExpect(jsonPath("$.dados.valorEmRisco").value(0));
     }
 
     @Test

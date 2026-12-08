@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,6 +68,15 @@ class BuscaProdutosWebTest {
         produtoRepository.save(Produto.builder().nome(nome).categoria(categoria).lote(lote).codigoBarras(codigo)
                 .quantidade(5).dataValidade(LocalDate.now().plusDays(10)).situacaoValidade(situacao)
                 .estabelecimento(loja).build());
+    }
+
+    @Test
+    void listagemPadraoEhPaginadaEIsolaALoja() throws Exception {
+        mockMvc.perform(get("/api/v1/produtos").header("Authorization", token).param("size", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dados.content.length()").value(3))
+                .andExpect(jsonPath("$.dados.totalElements").value(4))
+                .andExpect(jsonPath("$.dados.content[*].nome", not(hasItem("Leite da Outra Loja"))));
     }
 
     @Test

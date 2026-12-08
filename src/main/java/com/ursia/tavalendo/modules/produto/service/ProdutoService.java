@@ -10,6 +10,7 @@ import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoCatalogoResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoResponseDTO;
+import com.ursia.tavalendo.modules.produto.dto.ResumoSituacaoDTO;
 import com.ursia.tavalendo.modules.produto.model.MotivoBaixa;
 import com.ursia.tavalendo.modules.produto.model.Produto;
 import com.ursia.tavalendo.modules.produto.model.SituacaoValidade;
@@ -27,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -131,29 +134,30 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
     }
 
     @Transactional(readOnly = true)
-    public List<ProdutoResponseDTO> listarDaLoja() {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
-        return produtoRepository
-                .findByEstabelecimentoIdAndAtivoTrueOrderByDataValidadeAsc(estabelecimentoId)
-                .stream()
-                .map(p -> ProdutoResponseDTO.deEntidade(p, clock))
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
     public DashboardResponseDTO obterResumoDashboard() {
         Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
 
-        long total = produtoRepository.countByEstabelecimentoIdAndAtivoTrue(estabelecimentoId);
-        long ok = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.OK);
-        long atencao = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.ATENCAO);
-        long critico = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.CRITICO);
-        long vencidos = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(estabelecimentoId, SituacaoValidade.VENCIDO);
+        // Uma consulta agrupada por situação (antes eram seis: total, uma por situação e o valor).
+        List<ResumoSituacaoDTO> resumo = produtoRepository.resumirPorSituacao(estabelecimentoId);
+        Map<SituacaoValidade, Long> contagem = new EnumMap<>(SituacaoValidade.class);
+        long total = 0;
+        BigDecimal valorEmRisco = BigDecimal.ZERO;
+        for (ResumoSituacaoDTO r : resumo) {
+            total += r.total();
+            if (r.situacao() != null) {
+                contagem.put(r.situacao(), r.total());
+            }
+            if (r.situacao() != SituacaoValidade.OK && r.valorCusto() != null) {
+                valorEmRisco = valorEmRisco.add(r.valorCusto());
+            }
+        }
 
-        BigDecimal valorEmRisco = produtoRepository.somarValorEmRisco(estabelecimentoId, SituacaoValidade.OK);
-
-        return new DashboardResponseDTO(total, ok, atencao, critico, vencidos,
-                valorEmRisco != null ? valorEmRisco : BigDecimal.ZERO);
+        return new DashboardResponseDTO(total,
+                contagem.getOrDefault(SituacaoValidade.OK, 0L),
+                contagem.getOrDefault(SituacaoValidade.ATENCAO, 0L),
+                contagem.getOrDefault(SituacaoValidade.CRITICO, 0L),
+                contagem.getOrDefault(SituacaoValidade.VENCIDO, 0L),
+                valorEmRisco);
     }
 
     @Override

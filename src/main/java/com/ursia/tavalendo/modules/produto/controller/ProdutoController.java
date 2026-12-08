@@ -64,10 +64,16 @@ public class ProdutoController extends ControllerGenerico<Produto, Long, Produto
         return ProdutoResponseDTO.deEntidade(entidade, this.clock);
     }
 
-    @Override
+    /**
+     * Produtos ativos da loja, paginados (padrão: 20 por página, por validade).
+     * Antes devolvia o estoque inteiro de uma vez; para filtrar, use {@code /buscar}.
+     */
     @GetMapping
-    public ResponseEntity<RespostaApi<List<ProdutoResponseDTO>>> listarTodos() {
-        List<ProdutoResponseDTO> produtos = produtoService.listarDaLoja();
+    public ResponseEntity<RespostaApi<Page<ProdutoResponseDTO>>> listar(
+            @PageableDefault(size = 20, sort = "dataValidade") Pageable pageable
+    ) {
+        Page<ProdutoResponseDTO> produtos = produtoService.buscar(
+                new FiltroProdutoDTO(null, null, null, null, null, null), pageable);
         return ResponseEntity.ok(RespostaApi.sucesso(produtos, "Produtos listados com sucesso."));
     }
 
