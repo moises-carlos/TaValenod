@@ -137,6 +137,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- Mesmo fuso do Clock da aplicação (ConfiguracaoClock): sem isso, testes que usam
+                         LocalDate/LocalDateTime.now() divergem no CI, que roda em UTC. -->
+                    <argLine>-Duser.timezone=America/Recife</argLine>
                     <!-- Testes usam H2: o schema vem do Hibernate (as migrations usam SQL do PostgreSQL). -->
                     <systemPropertyVariables>
                         <!-- Proteção: nenhum teste deve alcançar o PostgreSQL de desenvolvimento. -->

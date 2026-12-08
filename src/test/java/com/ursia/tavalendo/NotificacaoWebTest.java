@@ -26,6 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -60,6 +61,7 @@ class NotificacaoWebTest {
     @Autowired private CodigoVinculoTelegramRepository codigoRepository;
     @Autowired private ProvedorTokenJwt provedorTokenJwt;
     @Autowired private TelegramBotService botService;
+    @Autowired private Clock clock;
 
     @MockitoBean private ExpoPushClient expoPushClient;
     @MockitoBean private TelegramClient telegramClient;
@@ -208,7 +210,7 @@ class NotificacaoWebTest {
     void codigoExpiradoOuInexistenteDeveSerRecusado() throws Exception {
         String codigo = gerarCodigo(ana);
         var salvo = codigoRepository.findByCodigoAndUsadoFalse(codigo).orElseThrow();
-        salvo.setExpiraEm(LocalDateTime.now().minusMinutes(1));
+        salvo.setExpiraEm(LocalDateTime.now(clock).minusMinutes(1));
         codigoRepository.save(salvo);
 
         assertThat(botService.responder(1L, "/vincular " + codigo)).contains("inválido");
