@@ -172,6 +172,11 @@ class AdminLojaWebTest {
                 .andExpect(jsonPath("$.dados.totalLojas").value(greaterThanOrEqualTo(2)))
                 .andExpect(jsonPath("$.dados.assinaturasSuspensas").value(greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.dados.assinaturasVencendo").value(greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.dados.produtos.total").value(greaterThanOrEqualTo(3)))
+                // Dinheiro só por loja: não há soma geral de valores.
+                .andExpect(jsonPath("$.dados.valorPerdido").doesNotExist())
+                .andExpect(jsonPath("$.dados.validade").doesNotExist())
+                .andExpect(jsonPath(lojaAJson + ".validade.valorEmRisco").value(12.0))
                 .andExpect(jsonPath(lojaAJson + ".validade.totalProdutos").value(2))
                 .andExpect(jsonPath(lojaAJson + ".validade.vencidos").value(1))
                 .andExpect(jsonPath(lojaAJson + ".diasParaVencimento").value(3))

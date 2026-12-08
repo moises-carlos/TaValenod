@@ -2,6 +2,7 @@ package com.ursia.tavalendo.modules.admin.service;
 
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
 import com.ursia.tavalendo.modules.admin.dto.AdminPainelResponseDTO;
+import com.ursia.tavalendo.modules.admin.dto.AdminPainelResponseDTO.ContagemPainelDTO;
 import com.ursia.tavalendo.modules.admin.dto.AdminPainelResponseDTO.LojaPainelDTO;
 import com.ursia.tavalendo.modules.produto.dto.ContagemSituacaoDTO;
 import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
@@ -94,10 +95,8 @@ public class AdminPainelService {
 
         LocalDateTime limiteParada = hoje.minusDays(diasLojaParada).atStartOfDay();
         List<LojaPainelDTO> porLoja = new ArrayList<>();
-        long total = 0, ok = 0, atencao = 0, critico = 0, vencidos = 0, unidades = 0;
+        long total = 0, ok = 0, atencao = 0, critico = 0, vencidos = 0;
         long assAtivas = 0, assVencidas = 0, assSuspensas = 0, assVencendo = 0, paradas = 0;
-        BigDecimal risco = BigDecimal.ZERO;
-        BigDecimal perdido = BigDecimal.ZERO;
 
         for (Estabelecimento loja : lojas) {
             Map<SituacaoValidade, Long> c = contagens.getOrDefault(loja.getId(), Map.of());
@@ -137,14 +136,10 @@ public class AdminPainelService {
             atencao += lAtencao;
             critico += lCritico;
             vencidos += lVencidos;
-            risco = risco.add(lRisco);
-            unidades += lUnidades;
-            perdido = perdido.add(lPerdido);
         }
 
         return new AdminPainelResponseDTO(hoje, inicio, diasLojaParada, lojas.size(),
                 assAtivas, assVencidas, assSuspensas, assVencendo, paradas,
-                new DashboardResponseDTO(total, ok, atencao, critico, vencidos, risco),
-                unidades, perdido, porLoja);
+                new ContagemPainelDTO(total, ok, atencao, critico, vencidos), porLoja);
     }
 }

@@ -9,8 +9,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Painel geral do ADMIN: todas as lojas ativas, com a validade consolidada, as perdas do
- * período e a situação da assinatura de cada uma.
+ * Painel geral do ADMIN: todas as lojas ativas, com a contagem de produtos por situação e a
+ * situação da assinatura. Valores em dinheiro (em risco e perdido) vêm só por loja, em
+ * {@link LojaPainelDTO}: somar o dinheiro de lojas diferentes não diz nada a ninguém.
  *
  * @param referencia      dia usado nos cálculos (hoje)
  * @param inicioPerdas    início do período das perdas (padrão: 30 dias antes de hoje)
@@ -26,14 +27,18 @@ public record AdminPainelResponseDTO(
         long assinaturasSuspensas,
         long assinaturasVencendo,
         long lojasParadas,
-        DashboardResponseDTO validade,
-        long unidadesDescartadas,
-        BigDecimal valorPerdido,
+        ContagemPainelDTO produtos,
         List<LojaPainelDTO> lojas
 ) {
 
+    /** Produtos ativos de todas as lojas, por situação (só contagens). */
+    public record ContagemPainelDTO(long total, long ok, long atencao, long critico, long vencidos) {
+    }
+
     /**
-     * Resumo de uma loja no painel.
+     * Resumo de uma loja no painel. Em {@code validade}, {@code valorEmRisco} é o estoque da loja
+     * em atenção, crítico ou vencido a preço de custo; {@code valorPerdido} é o que a loja
+     * descartou no período, também a preço de custo.
      *
      * @param diasParaVencimento dias até o vencimento da assinatura (negativo = vencida); nulo se não informado
      * @param ultimaAtividade    última alteração em produtos da loja; nula se nunca cadastrou nada
