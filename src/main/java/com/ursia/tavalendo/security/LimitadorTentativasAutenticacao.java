@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -22,6 +23,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * ataques de força bruta. Usa janela deslizante em memória: vale por instância da API
  * (com várias instâncias, o limite efetivo é multiplicado; nesse caso migrar para Redis/gateway).
  * Excedido o limite, responde 429 com o cabeçalho {@code Retry-After}.
+ *
+ * <p>O IP vem de {@code getRemoteAddr()}. Atrás de proxy/load balancer, configure
+ * {@code server.forward-headers-strategy=native} (variável {@code FORWARD_HEADERS_STRATEGY}) para
+ * que ele reflita o cliente real; sem isso todos os usuários compartilham o IP do proxy.
  */
 @Component
 public class LimitadorTentativasAutenticacao extends OncePerRequestFilter {
@@ -75,6 +80,26 @@ public class LimitadorTentativasAutenticacao extends OncePerRequestFilter {
             return;
         }
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Remove periodicamente as janelas sem tentativas recentes, para o mapa não crescer
+     * sem limite com IPs que passaram uma vez só.
+     */
+    @Scheduled(fixedDelayString = "${tavalendo.rate-limit.limpeza-ms:300000}")
+    void limparJanelasExpiradas() {
+        long agora = clock.millis();
+        tentativas.entrySet().removeIf(entrada -> {
+            Deque<Long> janela = entrada.getValue();
+            synchronized (janela) {
+                return janela.isEmpty() || agora - janela.peekLast() >= janelaMillis;
+            }
+        });
+    }
+
+    /** Quantidade de chaves (rota|IP) em memória; usado em testes. */
+    int chavesEmMemoria() {
+        return tentativas.size();
     }
 
     /**
