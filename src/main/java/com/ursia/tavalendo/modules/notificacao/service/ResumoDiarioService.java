@@ -1,6 +1,5 @@
 package com.ursia.tavalendo.modules.notificacao.service;
 
-import com.ursia.tavalendo.core.utils.DataUtils;
 import com.ursia.tavalendo.modules.produto.model.Produto;
 import com.ursia.tavalendo.modules.produto.model.SituacaoValidade;
 import com.ursia.tavalendo.modules.produto.repository.ProdutoRepository;
@@ -13,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
-import java.time.Clock;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,13 +40,16 @@ public class ResumoDiarioService {
     private static final Locale PT_BR = Locale.of("pt", "BR");
 
     private final ProdutoRepository produtoRepository;
-    private final Clock clock;
 
     @Value("${tavalendo.notificacao.resumo.max-itens:5}")
     private int maxItens;
 
+    /**
+     * Monta o resumo com prazos contados a partir de {@code referencia}, o dia que o job está
+     * processando, para que o texto fique coerente com o instante informado a ele.
+     */
     @Transactional(readOnly = true)
-    public Optional<Resumo> montar(Estabelecimento estabelecimento, boolean incluirAtencao) {
+    public Optional<Resumo> montar(Estabelecimento estabelecimento, boolean incluirAtencao, LocalDate referencia) {
         Long id = estabelecimento.getId();
         long vencidos = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(id, SituacaoValidade.VENCIDO);
         long criticos = produtoRepository.countByEstabelecimentoIdAndSituacaoValidadeAndAtivoTrue(id, SituacaoValidade.CRITICO);
@@ -82,7 +85,7 @@ public class ResumoDiarioService {
                 .append(resumoContagem).append(risco).append("\n\nMais urgentes:");
         for (Produto p : urgentes) {
             texto.append("\n• ").append(p.getNome()).append(" (").append(p.getQuantidade()).append(" un) - ")
-                    .append(descreverPrazo(DataUtils.diasParaVencimento(p.getDataValidade(), clock)));
+                    .append(descreverPrazo(ChronoUnit.DAYS.between(referencia, p.getDataValidade())));
         }
         if (total > urgentes.size()) {
             texto.append("\n… e mais ").append(total - urgentes.size()).append(" no app.");

@@ -65,7 +65,7 @@ public class ResumoDiarioJob {
 
         if (preferencia.isCanalPush() && entregaService.possuiDispositivos(usuario.getId())
                 && reservarEnvio(usuario.getId(), hoje, CanalNotificacao.PUSH, agora)) {
-            resumo = montar(usuario, preferencia);
+            resumo = montar(usuario, preferencia, hoje);
             resumo.ifPresent(r -> {
                 boolean ok = entregaService.enviarPush(usuario.getId(), r.tituloPush(), r.corpoPush(), r.dados());
                 log.info("Resumo diário por push (usuário {}): {}", usuario.getId(), ok ? "enviado" : "falhou");
@@ -75,7 +75,7 @@ public class ResumoDiarioJob {
         if (preferencia.isCanalTelegram() && preferencia.telegramVinculado()
                 && reservarEnvio(usuario.getId(), hoje, CanalNotificacao.TELEGRAM, agora)) {
             if (resumo == null) {
-                resumo = montar(usuario, preferencia);
+                resumo = montar(usuario, preferencia, hoje);
             }
             resumo.ifPresent(r -> {
                 boolean ok = entregaService.enviarTelegram(preferencia.getTelegramChatId(), r.texto());
@@ -84,8 +84,8 @@ public class ResumoDiarioJob {
         }
     }
 
-    private Optional<Resumo> montar(Usuario usuario, PreferenciaNotificacao preferencia) {
-        return resumoDiarioService.montar(usuario.getEstabelecimento(), preferencia.isIncluirAtencao());
+    private Optional<Resumo> montar(Usuario usuario, PreferenciaNotificacao preferencia, LocalDate hoje) {
+        return resumoDiarioService.montar(usuario.getEstabelecimento(), preferencia.isIncluirAtencao(), hoje);
     }
 
     /**
