@@ -8,6 +8,7 @@ import com.ursia.tavalendo.modules.auth.model.TokenRefresh;
 import com.ursia.tavalendo.modules.auth.repository.TokenRefreshRepository;
 import com.ursia.tavalendo.modules.usuario.model.Usuario;
 import com.ursia.tavalendo.modules.usuario.repository.UsuarioRepository;
+import com.ursia.tavalendo.security.VerificadorAssinatura;
 import com.ursia.tavalendo.security.jwt.ProvedorTokenJwt;
 import com.ursia.tavalendo.security.jwt.UtilHashToken;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -42,6 +43,7 @@ public class AuthService {
     private final MeterRegistry meterRegistry;
     private final ProvedorTokenJwt provedorTokenJwt;
     private final Clock clock;
+    private final VerificadorAssinatura verificadorAssinatura;
 
     @Transactional
     public LoginResponseDTO login(LoginRequestDTO dto) {
@@ -57,6 +59,8 @@ public class AuthService {
 
         Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(email)
                 .orElseThrow(() -> new RegraNegocioException("Usuário não encontrado."));
+        // Só depois de validar a senha, para não revelar a situação da loja a quem não tem a credencial.
+        verificadorAssinatura.exigirAcessoLiberado(email);
 
         meterRegistry.counter("tavalendo.login", "resultado", "sucesso").increment();
         return emitirTokens(usuario);
@@ -89,6 +93,7 @@ public class AuthService {
         String email = provedorTokenJwt.extrairSubject(token);
         Usuario usuario = usuarioRepository.findByEmailAndAtivoTrue(email)
                 .orElseThrow(() -> new RegraNegocioException("Usuário não encontrado."));
+        verificadorAssinatura.exigirAcessoLiberado(email);
 
         registro.setRevogado(true);
         tokenRefreshRepository.save(registro);

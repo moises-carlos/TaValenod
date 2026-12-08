@@ -1,11 +1,14 @@
 package com.ursia.tavalendo.security.jwt;
 
+import com.ursia.tavalendo.exception.custom.AssinaturaSuspensaException;
+import com.ursia.tavalendo.security.VerificadorAssinatura;
 import com.ursia.tavalendo.security.custom.UsuarioDetalhesService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,6 +18,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 
 /**
  * Filtro HTTP executado uma vez por requisição ({@link OncePerRequestFilter}).
@@ -27,6 +31,7 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
 
     private final ProvedorTokenJwt provedorTokenJwt;
     private final UsuarioDetalhesService usuarioDetalhesService;
+    private final VerificadorAssinatura verificadorAssinatura;
 
     @Override
     protected void doFilterInternal(
@@ -41,6 +46,11 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
             try {
                 String email = provedorTokenJwt.extrairSubject(token);
                 UserDetails userDetails = usuarioDetalhesService.loadUserByUsername(email);
+                if (verificadorAssinatura.acessoSuspenso(email)) {
+                    // Vale também para access tokens emitidos antes da suspensão.
+                    responderAssinaturaSuspensa(response);
+                    return;
+                }
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
@@ -55,6 +65,13 @@ public class FiltroAutenticacaoJwt extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void responderAssinaturaSuspensa(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpStatus.PAYMENT_REQUIRED.value());
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"dados\":null,\"mensagem\":\"" + AssinaturaSuspensaException.MENSAGEM
+                + "\",\"status\":402,\"timestamp\":\"" + LocalDateTime.now() + "\"}");
     }
 
     private String extrairTokenDoHeader(HttpServletRequest request) {

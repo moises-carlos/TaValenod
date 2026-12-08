@@ -1,6 +1,7 @@
 package com.ursia.tavalendo.exception;
 
 import com.ursia.tavalendo.core.base.RespostaApi;
+import com.ursia.tavalendo.exception.custom.AssinaturaSuspensaException;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,12 @@ public class GlobalExceptionHandler {
             RecursoNaoEncontradoException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(RespostaApi.erro(ex.getMessage(), HttpStatus.NOT_FOUND));
+    }
+
+    @ExceptionHandler(AssinaturaSuspensaException.class)
+    public ResponseEntity<RespostaApi<Void>> tratarAssinaturaSuspensa(AssinaturaSuspensaException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                .body(RespostaApi.erro(ex.getMessage(), HttpStatus.PAYMENT_REQUIRED));
     }
 
     @ExceptionHandler(RegraNegocioException.class)

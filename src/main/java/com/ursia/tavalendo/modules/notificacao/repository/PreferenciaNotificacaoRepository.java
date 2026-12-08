@@ -15,13 +15,14 @@ public interface PreferenciaNotificacaoRepository extends JpaRepository<Preferen
 
     Optional<PreferenciaNotificacao> findByTelegramChatId(Long telegramChatId);
 
-    /** Preferências com algum canal ativo, de usuários ativos vinculados a um estabelecimento. */
+    /** Preferências com algum canal ativo, de usuários ativos de lojas com a assinatura em dia. */
     @Query("""
             SELECT p FROM PreferenciaNotificacao p
               JOIN FETCH p.usuario u
               JOIN FETCH u.estabelecimento e
              WHERE (p.canalPush = true OR p.canalTelegram = true)
                AND u.ativo = true
+               AND e.situacaoAssinatura = com.ursia.tavalendo.modules.usuario.model.SituacaoAssinatura.ATIVA
             """)
     List<PreferenciaNotificacao> buscarAtivasParaEnvio();
 }
