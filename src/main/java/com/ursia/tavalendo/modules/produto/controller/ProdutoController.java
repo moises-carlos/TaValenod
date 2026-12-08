@@ -2,6 +2,7 @@ package com.ursia.tavalendo.modules.produto.controller;
 
 import com.ursia.tavalendo.core.base.ControllerGenerico;
 import com.ursia.tavalendo.core.base.RespostaApi;
+import com.ursia.tavalendo.modules.produto.dto.FiltroProdutoDTO;
 import com.ursia.tavalendo.modules.produto.dto.BaixaProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ImportacaoProdutosResponseDTO;
@@ -100,16 +101,23 @@ public class ProdutoController extends ControllerGenerico<Produto, Long, Produto
         return ResponseEntity.ok(RespostaApi.sucesso(resposta, "Produto atualizado com sucesso."));
     }
 
+    /**
+     * Busca paginada. {@code categoria} e {@code situacao} aceitam vários valores
+     * ({@code ?situacao=CRITICO&situacao=VENCIDO}); {@code termo} procura em nome, categoria,
+     * lote e código de barras.
+     */
     @GetMapping("/buscar")
     public ResponseEntity<RespostaApi<Page<ProdutoResponseDTO>>> buscar(
             @RequestParam(required = false) String nome,
-            @RequestParam(required = false) String categoria,
-            @RequestParam(required = false) SituacaoValidade situacao,
+            @RequestParam(required = false) String termo,
+            @RequestParam(required = false) List<String> categoria,
+            @RequestParam(required = false) List<SituacaoValidade> situacao,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
             @PageableDefault(size = 20, sort = "dataValidade") Pageable pageable
     ) {
-        Page<ProdutoResponseDTO> resultado = produtoService.buscar(nome, categoria, situacao, inicio, fim, pageable);
+        Page<ProdutoResponseDTO> resultado = produtoService.buscar(
+                new FiltroProdutoDTO(nome, termo, categoria, situacao, inicio, fim), pageable);
         return ResponseEntity.ok(RespostaApi.sucesso(resultado, "Busca realizada com sucesso."));
     }
 

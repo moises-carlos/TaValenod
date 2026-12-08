@@ -4,6 +4,7 @@ import com.ursia.tavalendo.core.base.ServiceGenericoAbstrato;
 import com.ursia.tavalendo.core.utils.DataUtils;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
+import com.ursia.tavalendo.modules.produto.dto.FiltroProdutoDTO;
 import com.ursia.tavalendo.modules.produto.dto.BaixaProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoCatalogoResponseDTO;
@@ -178,14 +179,11 @@ public class ProdutoService extends ServiceGenericoAbstrato<Produto, Long> {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProdutoResponseDTO> buscar(
-            String nome, String categoria, SituacaoValidade situacao,
-            LocalDate inicio, LocalDate fim, Pageable pageable
-    ) {
+    public Page<ProdutoResponseDTO> buscar(FiltroProdutoDTO filtro, Pageable pageable) {
         Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
 
         return produtoRepository.findAll(
-                ProdutoSpecification.filtrar(estabelecimentoId, nome, categoria, situacao, inicio, fim),
+                ProdutoSpecification.filtrar(estabelecimentoId, filtro),
                 pageable
         ).map(p -> ProdutoResponseDTO.deEntidade(p, clock));
     }
