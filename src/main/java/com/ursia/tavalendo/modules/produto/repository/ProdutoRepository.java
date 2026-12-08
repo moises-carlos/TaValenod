@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import com.ursia.tavalendo.modules.produto.dto.ContagemSituacaoDTO;
 import com.ursia.tavalendo.modules.produto.dto.ResumoSituacaoDTO;
+import com.ursia.tavalendo.modules.produto.dto.UltimaAtividadeLojaDTO;
 import com.ursia.tavalendo.modules.produto.dto.ValorEmRiscoLojaDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -76,6 +77,19 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>,
              GROUP BY p.estabelecimento.id
             """)
     List<ValorEmRiscoLojaDTO> somarValorEmRiscoPorEstabelecimento(@Param("ids") Collection<Long> ids);
+
+    /**
+     * Última alteração em produtos de cada loja, inclusive os já baixados (uma baixa atualiza o
+     * produto). Serve ao painel do ADMIN para apontar lojas sem uso recente.
+     */
+    @Query("""
+            SELECT new com.ursia.tavalendo.modules.produto.dto.UltimaAtividadeLojaDTO(
+                       p.estabelecimento.id, MAX(p.atualizadoEm))
+              FROM Produto p
+             WHERE p.estabelecimento.id IN :ids
+             GROUP BY p.estabelecimento.id
+            """)
+    List<UltimaAtividadeLojaDTO> buscarUltimaAtividadePorEstabelecimento(@Param("ids") Collection<Long> ids);
 
     /** Produtos ativos de várias lojas cuja situação não é a informada (alertas consolidados). */
     Page<Produto> findByEstabelecimentoIdInAndSituacaoValidadeNotAndAtivoTrue(

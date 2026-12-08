@@ -16,4 +16,7 @@ public interface EstabelecimentoRepository extends JpaRepository<Estabelecimento
 
     /** Lojas ativas de uma rede. */
     List<Estabelecimento> findByRedeIdAndAtivoTrue(Long redeId);
+
+    /** Todas as lojas ativas, em ordem alfabética (painel do ADMIN). */
+    List<Estabelecimento> findByAtivoTrueOrderByNomeAsc();
 }
