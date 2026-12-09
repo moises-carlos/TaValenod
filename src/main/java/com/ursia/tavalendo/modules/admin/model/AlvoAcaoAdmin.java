@@ -5,5 +5,6 @@ public enum AlvoAcaoAdmin {
     ESTABELECIMENTO,
     USUARIO,
     PRODUTO,
-    REDE
+    REDE,
+    NOTIFICACAO
 }
