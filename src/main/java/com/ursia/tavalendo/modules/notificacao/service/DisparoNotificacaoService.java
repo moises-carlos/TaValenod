@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -138,24 +139,56 @@ public class DisparoNotificacaoService {
 
     public EnvioNotificacaoResponseDTO enviar(EnviarNotificacaoRequestDTO dto) {
         CategoriaNotificacao categoria = validar(dto);
+        return executarEnvio(categoria, dto.tipo(), () -> planejar(dto, categoria), true);
+    }
+
+    /** Remetente gravado nos avisos automáticos (lembretes de cobrança). */
+    public static final String REMETENTE_SISTEMA = "Sistema (aviso automático)";
+
+    /**
+     * Aviso automático do sistema para os destinatários da categoria numa loja (ex.: lembrete de
+     * cobrança para o GERENTE). Vai para a caixa de entrada e pelos canais como os envios do ADMIN,
+     * mas sem autor e sem entrar no log de ações. Retorna quantas pessoas receberam.
+     */
+    public int enviarAvisoDoSistema(Long estabelecimentoId, CategoriaNotificacao categoria, String titulo,
+                                    String mensagem) {
+        EnvioNotificacaoResponseDTO r = executarEnvio(categoria, TipoNotificacao.MENSAGEM, () -> {
+            Estabelecimento loja = adminLojaService.exigirLoja(estabelecimentoId);
+            List<Usuario> destinatarios = usuarioRepository
+                    .findByEstabelecimentoIdAndAtivoTrueOrderByNomeAsc(estabelecimentoId)
+                    .stream().filter(u -> categoria.alcanca(u.getRole())).toList();
+            return List.of(destinatarios.isEmpty()
+                    ? Plano.ignorada(loja, "A loja não tem destinatários ativos.")
+                    : new Plano(loja, titulo, mensagem, cortar(mensagem), Set.of(), destinatarios, null));
+        }, false);
+        return r.enviadas().stream().mapToInt(n -> (int) n.destinatarios()).sum();
+    }
+
+    /**
+     * Grava as notificações numa transação, entrega fora dela e grava o resultado. Com
+     * {@code envioDoAdmin}, o autor é o ADMIN logado e cada notificação vai para o log de ações.
+     */
+    private EnvioNotificacaoResponseDTO executarEnvio(CategoriaNotificacao categoria, TipoNotificacao tipo,
+                                                      Supplier<List<Plano>> planejamento, boolean envioDoAdmin) {
         String lote = UUID.randomUUID().toString();
         List<PreviaNotificacaoDTO> ignoradas = new ArrayList<>();
         List<Long> notificacaoIds = new ArrayList<>();
 
         List<Entrega> entregas = transacao.execute(status -> {
-            Usuario autor = usuarioAutenticado.get();
+            Usuario autor = envioDoAdmin ? usuarioAutenticado.get() : null;
             LocalDateTime agora = LocalDateTime.now(clock);
             List<Entrega> lista = new ArrayList<>();
-            for (Plano plano : planejar(dto, categoria)) {
+            for (Plano plano : planejamento.get()) {
                 if (!plano.enviavel()) {
                     ignoradas.add(plano.previa());
                     continue;
                 }
                 Notificacao notificacao = notificacaoRepository.save(Notificacao.builder()
-                        .estabelecimento(plano.loja()).lote(lote).categoria(categoria).tipo(dto.tipo())
+                        .estabelecimento(plano.loja()).lote(lote).categoria(categoria).tipo(tipo)
                         .titulo(plano.titulo()).mensagem(plano.mensagem())
                         .produtoIds(new LinkedHashSet<>(plano.produtoIds()))
-                        .enviadoPorId(autor.getId()).enviadoPorEmail(autor.getEmail()).criadoEm(agora)
+                        .enviadoPorId(autor != null ? autor.getId() : null)
+                        .enviadoPorEmail(autor != null ? autor.getEmail() : REMETENTE_SISTEMA).criadoEm(agora)
                         .build());
                 notificacaoIds.add(notificacao.getId());
                 String textoTelegram = "TaValendo - " + plano.loja().getNome() + "\n" + plano.titulo()
@@ -166,10 +199,12 @@ public class DisparoNotificacaoService {
                     lista.add(new Entrega(d.getId(), usuario.getId(), notificacao.getId(), categoria,
                             plano.titulo(), plano.corpoPush(), textoTelegram));
                 }
-                acaoAdminService.registrar(TipoAcaoAdmin.NOTIFICACAO_ENVIADA, AlvoAcaoAdmin.NOTIFICACAO,
-                        notificacao.getId(), plano.loja().getId(),
-                        "Categoria: " + categoria + "; tipo: " + dto.tipo() + "; título: " + plano.titulo()
-                                + "; destinatários: " + plano.destinatarios().size());
+                if (envioDoAdmin) {
+                    acaoAdminService.registrar(TipoAcaoAdmin.NOTIFICACAO_ENVIADA, AlvoAcaoAdmin.NOTIFICACAO,
+                            notificacao.getId(), plano.loja().getId(),
+                            "Categoria: " + categoria + "; tipo: " + tipo + "; título: " + plano.titulo()
+                                    + "; destinatários: " + plano.destinatarios().size());
+                }
             }
             return lista;
         });

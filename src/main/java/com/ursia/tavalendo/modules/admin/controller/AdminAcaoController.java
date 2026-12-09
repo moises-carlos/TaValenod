@@ -2,6 +2,7 @@ package com.ursia.tavalendo.modules.admin.controller;
 
 import com.ursia.tavalendo.core.base.RespostaApi;
 import com.ursia.tavalendo.modules.admin.dto.AcaoAdminResponseDTO;
+import com.ursia.tavalendo.modules.admin.model.AlvoAcaoAdmin;
 import com.ursia.tavalendo.modules.admin.model.TipoAcaoAdmin;
 import com.ursia.tavalendo.modules.admin.service.AcaoAdminService;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +33,10 @@ public class AdminAcaoController {
     public ResponseEntity<RespostaApi<Page<AcaoAdminResponseDTO>>> listar(
             @RequestParam(required = false) Long estabelecimentoId,
             @RequestParam(required = false) TipoAcaoAdmin acao,
+            @RequestParam(required = false) AlvoAcaoAdmin alvoTipo,
             @PageableDefault(size = 30, sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(RespostaApi.sucesso(
-                acaoAdminService.buscar(estabelecimentoId, acao, pageable), "Ações do administrador listadas."));
+                acaoAdminService.buscar(estabelecimentoId, acao, alvoTipo, pageable), "Ações do administrador listadas."));
     }
 }

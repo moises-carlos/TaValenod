@@ -56,7 +56,16 @@ public class AcaoAdminService {
     /** Histórico paginado, opcionalmente filtrado por loja e por tipo de ação. */
     @Transactional(readOnly = true)
     public Page<AcaoAdminResponseDTO> buscar(Long estabelecimentoId, TipoAcaoAdmin acao, Pageable pageable) {
+        return buscar(estabelecimentoId, acao, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AcaoAdminResponseDTO> buscar(Long estabelecimentoId, TipoAcaoAdmin acao, AlvoAcaoAdmin alvoTipo,
+                                             Pageable pageable) {
         Specification<AcaoAdmin> filtro = (root, query, cb) -> cb.conjunction();
+        if (alvoTipo != null) {
+            filtro = filtro.and((root, query, cb) -> cb.equal(root.get("alvoTipo"), alvoTipo));
+        }
         if (estabelecimentoId != null) {
             filtro = filtro.and((root, query, cb) -> cb.equal(root.get("estabelecimentoId"), estabelecimentoId));
         }
