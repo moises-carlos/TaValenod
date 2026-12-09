@@ -2,7 +2,15 @@ package com.ursia.tavalendo.modules.admin.controller;
 
 import com.ursia.tavalendo.core.base.RespostaApi;
 import com.ursia.tavalendo.modules.admin.service.AdminLojaService;
+import com.ursia.tavalendo.modules.admin.service.AdminProdutoService;
+import com.ursia.tavalendo.modules.produto.dto.BaixaProdutoRequestDTO;
 import com.ursia.tavalendo.modules.produto.dto.DashboardResponseDTO;
+import com.ursia.tavalendo.modules.produto.dto.ProdutoRequestDTO;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.ursia.tavalendo.modules.produto.dto.FiltroProdutoDTO;
 import com.ursia.tavalendo.modules.produto.dto.MovimentacaoBaixaResponseDTO;
 import com.ursia.tavalendo.modules.produto.dto.ProdutoResponseDTO;
@@ -30,8 +38,8 @@ import java.util.List;
 
 /**
  * Visão do ADMIN sobre uma loja ({@code /api/v1/admin/estabelecimentos/{id}/...}): os mesmos
- * dados que a loja vê no app, só leitura nesta fase. A loja vem da URL e é validada (existe e
- * está ativa) antes de cada consulta.
+ * dados que a loja vê no app e, quando preciso, edição, baixa e exclusão de produtos (registradas
+ * no log). A loja vem da URL e é validada (existe e está ativa) antes de cada operação.
  */
 @RestController
 @RequestMapping("/api/v1/admin/estabelecimentos/{estabelecimentoId}")
@@ -40,6 +48,7 @@ import java.util.List;
 public class AdminLojaController {
 
     private final AdminLojaService adminLojaService;
+    private final AdminProdutoService adminProdutoService;
     private final ProdutoService produtoService;
     private final MovimentacaoBaixaService movimentacaoBaixaService;
 
@@ -74,6 +83,30 @@ public class AdminLojaController {
         Long lojaId = adminLojaService.exigirLojaId(estabelecimentoId);
         return ResponseEntity.ok(RespostaApi.sucesso(
                 produtoService.buscarNaLoja(lojaId, produtoId), "Registro encontrado com sucesso."));
+    }
+
+    /** Edição pelo ADMIN (opcional: cuidar do produto é da loja). Fica no log de ações. */
+    @PutMapping("/produtos/{produtoId}")
+    public ResponseEntity<RespostaApi<ProdutoResponseDTO>> editarProduto(
+            @PathVariable Long estabelecimentoId, @PathVariable Long produtoId,
+            @Valid @RequestBody ProdutoRequestDTO dto) {
+        return ResponseEntity.ok(RespostaApi.sucesso(
+                adminProdutoService.editar(estabelecimentoId, produtoId, dto), "Produto atualizado."));
+    }
+
+    @PostMapping("/produtos/{produtoId}/baixa")
+    public ResponseEntity<RespostaApi<Void>> darBaixa(
+            @PathVariable Long estabelecimentoId, @PathVariable Long produtoId,
+            @Valid @RequestBody BaixaProdutoRequestDTO dto) {
+        adminProdutoService.darBaixa(estabelecimentoId, produtoId, dto);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Baixa registrada."));
+    }
+
+    @DeleteMapping("/produtos/{produtoId}")
+    public ResponseEntity<RespostaApi<Void>> excluirProduto(
+            @PathVariable Long estabelecimentoId, @PathVariable Long produtoId) {
+        adminProdutoService.excluir(estabelecimentoId, produtoId);
+        return ResponseEntity.ok(RespostaApi.sucesso(null, "Produto excluído."));
     }
 
     @GetMapping("/alertas")

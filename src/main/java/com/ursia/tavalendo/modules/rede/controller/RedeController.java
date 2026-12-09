@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -71,6 +72,13 @@ public class RedeController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RespostaApi<RedeResponseDTO>> buscar(@PathVariable Long id) {
         return ResponseEntity.ok(RespostaApi.sucesso(redeService.buscar(id), "Rede encontrada com sucesso."));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<RespostaApi<RedeResponseDTO>> renomear(
+            @PathVariable Long id, @Valid @RequestBody RedeRequestDTO dto) {
+        return ResponseEntity.ok(RespostaApi.sucesso(redeService.renomear(id, dto), "Rede atualizada."));
     }
 
     @PostMapping("/{id}/estabelecimentos/{estabelecimentoId}")

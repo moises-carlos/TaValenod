@@ -7,9 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Verifica se o usuário pertence a uma loja com a assinatura suspensa. Usado no login, no refresh
- * e a cada requisição autenticada, para que a suspensão valha mesmo para tokens já emitidos.
- * Usuários sem loja (ADMIN, GERENTE_REDE) nunca são bloqueados por aqui.
+ * Verifica se o usuário pertence a uma loja com a assinatura suspensa ou desativada pelo ADMIN.
+ * Usado no login, no refresh e a cada requisição autenticada, para que o bloqueio valha mesmo para
+ * tokens já emitidos. Usuários sem loja (ADMIN, GERENTE_REDE) nunca são bloqueados por aqui.
  */
 @Component
 @RequiredArgsConstructor
@@ -19,7 +19,8 @@ public class VerificadorAssinatura {
 
     public boolean acessoSuspenso(String email) {
         return usuarioRepository.existsByEmailAndAtivoTrueAndEstabelecimentoSituacaoAssinatura(
-                email, SituacaoAssinatura.SUSPENSA);
+                email, SituacaoAssinatura.SUSPENSA)
+                || usuarioRepository.existsByEmailAndAtivoTrueAndEstabelecimentoAtivoFalse(email);
     }
 
     public void exigirAcessoLiberado(String email) {

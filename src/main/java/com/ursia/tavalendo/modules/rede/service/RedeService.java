@@ -38,6 +38,19 @@ public class RedeService {
         return RedeResponseDTO.deEntidade(rede, List.of());
     }
 
+    @Transactional
+    public RedeResponseDTO renomear(Long redeId, RedeRequestDTO dto) {
+        Rede rede = buscarRedeAtiva(redeId);
+        String antes = rede.getNome();
+        rede.setNome(dto.nome().trim());
+        redeRepository.save(rede);
+        if (!antes.equals(rede.getNome())) {
+            acaoAdminService.registrar(TipoAcaoAdmin.REDE_ATUALIZADA, AlvoAcaoAdmin.REDE, redeId, null,
+                    "nome: " + antes + " -> " + rede.getNome());
+        }
+        return RedeResponseDTO.deEntidade(rede, estabelecimentoRepository.findByRedeIdAndAtivoTrue(redeId));
+    }
+
     @Transactional(readOnly = true)
     public List<RedeResponseDTO> listar() {
         return redeRepository.findAll().stream()

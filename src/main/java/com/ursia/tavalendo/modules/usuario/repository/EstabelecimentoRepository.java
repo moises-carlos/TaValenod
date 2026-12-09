@@ -14,6 +14,12 @@ public interface EstabelecimentoRepository extends JpaRepository<Estabelecimento
 
     boolean existsByCnpj(String cnpj);
 
+    /** CNPJ já usado por outra loja (na edição). */
+    boolean existsByCnpjAndIdNot(String cnpj, Long id);
+
+    /** Todas as lojas, inclusive desativadas, em ordem alfabética (gestão do ADMIN). */
+    List<Estabelecimento> findAllByOrderByNomeAsc();
+
     /** Lojas ativas de uma rede. */
     List<Estabelecimento> findByRedeIdAndAtivoTrue(Long redeId);
 
