@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,7 +57,7 @@ public class LembreteAssinaturaService {
         // Do maior atraso para o menor: com a API fora vários dias, sai só o lembrete mais recente.
         this.diasAtraso = Arrays.stream(diasAtraso.split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).map(Integer::valueOf)
-                .filter(d -> d > 0).distinct().sorted((a, b) -> b - a).toList();
+                .filter(d -> d > 0).distinct().sorted(Comparator.reverseOrder()).toList();
     }
 
     /** Uma etapa do lembrete: a chave gravada e o texto que vai para o gerente. */

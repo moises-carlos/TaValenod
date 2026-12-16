@@ -27,6 +27,7 @@ public class AdminLojaService {
     }
 
     /** Atalho para quando só o id validado interessa. */
+    @Transactional(readOnly = true)
     public Long exigirLojaId(Long estabelecimentoId) {
         return exigirLoja(estabelecimentoId).getId();
     }

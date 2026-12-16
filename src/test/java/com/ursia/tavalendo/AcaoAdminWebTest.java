@@ -1,5 +1,6 @@
 package com.ursia.tavalendo;
 
+import com.jayway.jsonpath.JsonPath;
 import com.ursia.tavalendo.modules.admin.model.AcaoAdmin;
 import com.ursia.tavalendo.modules.admin.model.TipoAcaoAdmin;
 import com.ursia.tavalendo.modules.admin.repository.AcaoAdminRepository;
@@ -96,7 +97,7 @@ class AcaoAdminWebTest {
                         .content("{\"nome\":\"Loja Nova\",\"cnpj\":\"92000000000002\"}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        long novaLojaId = Long.parseLong(resposta.replaceAll(".*\"id\":(\\d+).*", "$1"));
+        long novaLojaId = ((Number) JsonPath.read(resposta, "$.dados.id")).longValue();
 
         mockMvc.perform(post("/api/v1/usuarios/gerente")
                         .header("Authorization", bearer(admin))
