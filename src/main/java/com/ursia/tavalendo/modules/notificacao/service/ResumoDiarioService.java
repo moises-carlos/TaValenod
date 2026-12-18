@@ -99,7 +99,8 @@ public class ResumoDiarioService {
                 Map.of("tipo", "resumo_diario", "vencidos", vencidos, "criticos", criticos, "atencao", atencao)));
     }
 
-    private String descreverPrazo(long dias) {
+    /** Prazo em texto curto ("vence amanhã", "vencido há 2 dias"). Também usado nas notificações do ADMIN. */
+    static String descreverPrazo(long dias) {
         if (dias < 0) return "vencido há " + (-dias) + (dias == -1 ? " dia" : " dias");
         if (dias == 0) return "vence hoje";
         if (dias == 1) return "vence amanhã";

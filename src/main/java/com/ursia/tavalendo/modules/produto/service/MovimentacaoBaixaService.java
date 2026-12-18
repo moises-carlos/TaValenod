@@ -25,7 +25,8 @@ import java.util.List;
 
 /**
  * Regras de baixa de produtos (total ou parcial), histórico de baixas e relatório de perdas.
- * Tudo é isolado pelo estabelecimento do usuário autenticado.
+ * Tudo é isolado por estabelecimento: sem {@code estabelecimentoId}, vale a loja do usuário
+ * autenticado; com ele, a loja já validada pelas rotas do ADMIN.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,7 +47,13 @@ public class MovimentacaoBaixaService {
      */
     @Transactional
     public void darBaixa(Long produtoId, BaixaProdutoRequestDTO dto) {
-        Produto produto = produtoService.buscarProdutoAtivoDaLoja(produtoId);
+        darBaixa(usuarioAutenticado.getEstabelecimentoId(), produtoId, dto);
+    }
+
+    /** Baixa em um produto da loja informada (rotas do ADMIN, que já validaram a loja). */
+    @Transactional
+    public void darBaixa(Long estabelecimentoId, Long produtoId, BaixaProdutoRequestDTO dto) {
+        Produto produto = produtoService.buscarProdutoAtivo(estabelecimentoId, produtoId);
 
         int estoque = produto.getQuantidade();
         int quantidade = dto.quantidade() != null ? dto.quantidade() : estoque;
@@ -71,7 +78,13 @@ public class MovimentacaoBaixaService {
     public Page<MovimentacaoBaixaResponseDTO> buscarHistorico(
             MotivoBaixa motivo, LocalDate inicio, LocalDate fim, Pageable pageable
     ) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return buscarHistorico(usuarioAutenticado.getEstabelecimentoId(), motivo, inicio, fim, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MovimentacaoBaixaResponseDTO> buscarHistorico(
+            Long estabelecimentoId, MotivoBaixa motivo, LocalDate inicio, LocalDate fim, Pageable pageable
+    ) {
         return movimentacaoBaixaRepository
                 .findAll(MovimentacaoBaixaSpecification.filtrar(estabelecimentoId, motivo, inicio, fim), pageable)
                 .map(MovimentacaoBaixaResponseDTO::deEntidade);
@@ -83,8 +96,11 @@ public class MovimentacaoBaixaService {
      */
     @Transactional(readOnly = true)
     public RelatorioPerdasResponseDTO gerarRelatorioPerdas(LocalDate inicio, LocalDate fim) {
-        Long estabelecimentoId = usuarioAutenticado.getEstabelecimentoId();
+        return gerarRelatorioPerdas(usuarioAutenticado.getEstabelecimentoId(), inicio, fim);
+    }
 
+    @Transactional(readOnly = true)
+    public RelatorioPerdasResponseDTO gerarRelatorioPerdas(Long estabelecimentoId, LocalDate inicio, LocalDate fim) {
         LocalDate fimEfetivo = fim != null ? fim : LocalDate.now(clock);
         LocalDate inicioEfetivo = inicio != null ? inicio : fimEfetivo.minusDays(PERIODO_PADRAO_RELATORIO_DIAS);
         if (inicioEfetivo.isAfter(fimEfetivo)) {

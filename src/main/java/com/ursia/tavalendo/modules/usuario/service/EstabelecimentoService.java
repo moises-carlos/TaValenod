@@ -2,6 +2,9 @@ package com.ursia.tavalendo.modules.usuario.service;
 
 import com.ursia.tavalendo.core.base.ServiceGenericoAbstrato;
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
+import com.ursia.tavalendo.modules.admin.model.AlvoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.model.TipoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.service.AcaoAdminService;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
 import com.ursia.tavalendo.modules.usuario.dto.AtualizarAssinaturaRequestDTO;
 import com.ursia.tavalendo.modules.usuario.dto.EstabelecimentoRequestDTO;
@@ -28,16 +31,19 @@ public class EstabelecimentoService extends ServiceGenericoAbstrato<Estabelecime
     private final EstabelecimentoRepository estabelecimentoRepository;
     private final UsuarioAutenticado usuarioAutenticado;
     private final UsuarioRepository usuarioRepository;
+    private final AcaoAdminService acaoAdminService;
 
     public EstabelecimentoService(
             EstabelecimentoRepository estabelecimentoRepository,
             UsuarioAutenticado usuarioAutenticado,
-            UsuarioRepository usuarioRepository
+            UsuarioRepository usuarioRepository,
+            AcaoAdminService acaoAdminService
     ) {
         super(estabelecimentoRepository);
         this.estabelecimentoRepository = estabelecimentoRepository;
         this.usuarioAutenticado = usuarioAutenticado;
         this.usuarioRepository = usuarioRepository;
+        this.acaoAdminService = acaoAdminService;
     }
 
     /**
@@ -65,9 +71,24 @@ public class EstabelecimentoService extends ServiceGenericoAbstrato<Estabelecime
     @Transactional
     public EstabelecimentoResponseDTO atualizarAssinatura(Long id, AtualizarAssinaturaRequestDTO dto) {
         Estabelecimento estabelecimento = buscarPorId(id);
+        String detalhes = "Situação: " + estabelecimento.getSituacaoAssinatura() + " -> " + dto.situacao()
+                + "; vencimento: " + estabelecimento.getAssinaturaVenceEm() + " -> " + dto.venceEm();
         estabelecimento.setSituacaoAssinatura(dto.situacao());
         estabelecimento.setAssinaturaVenceEm(dto.venceEm());
-        return EstabelecimentoResponseDTO.deEntidade(estabelecimentoRepository.save(estabelecimento));
+        Estabelecimento salvo = estabelecimentoRepository.save(estabelecimento);
+        acaoAdminService.registrar(TipoAcaoAdmin.ASSINATURA_ATUALIZADA, AlvoAcaoAdmin.ESTABELECIMENTO,
+                id, id, detalhes);
+        return EstabelecimentoResponseDTO.deEntidade(salvo);
+    }
+
+    /** Exclusão lógica da loja pelo ADMIN, registrada no log de ações. */
+    @Override
+    @Transactional
+    public void deletar(Long id) {
+        Estabelecimento estabelecimento = buscarPorId(id);
+        super.deletar(id);
+        acaoAdminService.registrar(TipoAcaoAdmin.ESTABELECIMENTO_EXCLUIDO, AlvoAcaoAdmin.ESTABELECIMENTO,
+                id, id, estabelecimento.getNome());
     }
 
     /** Usuários ativos da loja (uso do ADMIN). */
@@ -92,6 +113,9 @@ public class EstabelecimentoService extends ServiceGenericoAbstrato<Estabelecime
                 .endereco(dto.endereco())
                 .build();
 
-        return EstabelecimentoResponseDTO.deEntidade(salvar(estabelecimento));
+        Estabelecimento salvo = salvar(estabelecimento);
+        acaoAdminService.registrar(TipoAcaoAdmin.ESTABELECIMENTO_CRIADO, AlvoAcaoAdmin.ESTABELECIMENTO,
+                salvo.getId(), salvo.getId(), salvo.getNome() + " (CNPJ " + salvo.getCnpj() + ")");
+        return EstabelecimentoResponseDTO.deEntidade(salvo);
     }
 }

@@ -2,6 +2,9 @@ package com.ursia.tavalendo.modules.rede.service;
 
 import com.ursia.tavalendo.exception.custom.RecursoNaoEncontradoException;
 import com.ursia.tavalendo.exception.custom.RegraNegocioException;
+import com.ursia.tavalendo.modules.admin.model.AlvoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.model.TipoAcaoAdmin;
+import com.ursia.tavalendo.modules.admin.service.AcaoAdminService;
 import com.ursia.tavalendo.modules.rede.dto.RedeRequestDTO;
 import com.ursia.tavalendo.modules.rede.dto.RedeResponseDTO;
 import com.ursia.tavalendo.modules.rede.model.Rede;
@@ -26,11 +29,26 @@ public class RedeService {
     private final RedeRepository redeRepository;
     private final EstabelecimentoRepository estabelecimentoRepository;
     private final UsuarioAutenticado usuarioAutenticado;
+    private final AcaoAdminService acaoAdminService;
 
     @Transactional
     public RedeResponseDTO criar(RedeRequestDTO dto) {
         Rede rede = redeRepository.save(Rede.builder().nome(dto.nome().trim()).build());
+        acaoAdminService.registrar(TipoAcaoAdmin.REDE_CRIADA, AlvoAcaoAdmin.REDE, rede.getId(), null, rede.getNome());
         return RedeResponseDTO.deEntidade(rede, List.of());
+    }
+
+    @Transactional
+    public RedeResponseDTO renomear(Long redeId, RedeRequestDTO dto) {
+        Rede rede = buscarRedeAtiva(redeId);
+        String antes = rede.getNome();
+        rede.setNome(dto.nome().trim());
+        redeRepository.save(rede);
+        if (!antes.equals(rede.getNome())) {
+            acaoAdminService.registrar(TipoAcaoAdmin.REDE_ATUALIZADA, AlvoAcaoAdmin.REDE, redeId, null,
+                    "nome: " + antes + " -> " + rede.getNome());
+        }
+        return RedeResponseDTO.deEntidade(rede, estabelecimentoRepository.findByRedeIdAndAtivoTrue(redeId));
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +80,8 @@ public class RedeService {
         }
         loja.setRede(rede);
         estabelecimentoRepository.save(loja);
+        acaoAdminService.registrar(TipoAcaoAdmin.LOJA_VINCULADA_REDE, AlvoAcaoAdmin.REDE, redeId,
+                estabelecimentoId, loja.getNome() + " -> " + rede.getNome());
         return RedeResponseDTO.deEntidade(rede, estabelecimentoRepository.findByRedeIdAndAtivoTrue(redeId));
     }
 
@@ -74,6 +94,8 @@ public class RedeService {
         }
         loja.setRede(null);
         estabelecimentoRepository.save(loja);
+        acaoAdminService.registrar(TipoAcaoAdmin.LOJA_DESVINCULADA_REDE, AlvoAcaoAdmin.REDE, redeId,
+                estabelecimentoId, loja.getNome() + " saiu de " + rede.getNome());
         return RedeResponseDTO.deEntidade(rede, estabelecimentoRepository.findByRedeIdAndAtivoTrue(redeId));
     }
 

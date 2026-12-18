@@ -1,10 +1,12 @@
 package com.ursia.tavalendo.modules.notificacao.repository;
 
 import com.ursia.tavalendo.modules.notificacao.model.PreferenciaNotificacao;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +16,9 @@ public interface PreferenciaNotificacaoRepository extends JpaRepository<Preferen
     Optional<PreferenciaNotificacao> findByUsuarioId(Long usuarioId);
 
     Optional<PreferenciaNotificacao> findByTelegramChatId(Long telegramChatId);
+
+    @EntityGraph(attributePaths = "usuario")
+    List<PreferenciaNotificacao> findByUsuarioIdIn(Collection<Long> usuarioIds);
 
     /** Preferências com algum canal ativo, de usuários ativos de lojas com a assinatura em dia. */
     @Query("""
