@@ -1,5 +1,8 @@
 name: CI
 
+# PR: roda os testes e só monta a imagem.
+# Push na main: testa, publica a imagem no ghcr.io e avisa o servidor para atualizar.
+
 on:
   push:
     branches: [main]
@@ -18,3 +21,55 @@ jobs:
       # Os testes usam H2 em memória; nenhum serviço externo é necessário.
       - name: Build e testes
         run: ./mvnw -B verify
+
+  imagem:
+    needs: testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/tavalendo-api
+          # "main" é a que o servidor segue; "sha-..." serve para voltar a uma versão anterior.
+          tags: |
+            type=raw,value=main,enable={{is_default_branch}}
+            type=sha
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:
+    needs: imagem
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # Mesmo formato e mesma assinatura do aviso do GitHub, que o webhook do servidor já confere.
+      - name: Avisar o servidor
+        env:
+          DEPLOY_URL: https://ursia-srv.tail718afb.ts.net/hooks/deploy
+          DEPLOY_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$DEPLOY_SECRET" ]; then
+            echo "::error::Cadastre o secret DEPLOY_WEBHOOK_SECRET neste repositório."
+            exit 1
+          fi
+          corpo='{"ref":"refs/heads/main"}'
+          assinatura=$(printf '%s' "$corpo" | openssl dgst -sha256 -hmac "$DEPLOY_SECRET" | awk '{print $NF}')
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 5 --retry-all-errors \
+            -H 'Content-Type: application/json' \
+            -H "X-Hub-Signature-256: sha256=$assinatura" \
+            --data "$corpo" "$DEPLOY_URL"
